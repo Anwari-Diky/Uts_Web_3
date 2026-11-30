@@ -28,6 +28,7 @@ import {
   AlertCircle,
   Info,
   Maximize2,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 const formatRupiah = (val) => {
@@ -843,6 +844,25 @@ export const DeviceManagement = () => {
               <Sliders size={15} style={{ color: '#F59E0B' }} />
               Kelola Kondisi
             </button>
+
+            <a
+              href="/template_import_perangkat.xlsx"
+              download="template_import_perangkat.xlsx"
+              className="btn-secondary"
+              style={{
+                fontSize: '13px',
+                padding: '8px 14px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+              title="Unduh Template Excel untuk Import Data Perangkat"
+            >
+              <FileSpreadsheet size={15} style={{ color: '#15803D' }} />
+              Unduh Template Excel
+            </a>
 
             <button onClick={handleOpenCreate} className="btn-primary" style={{ fontSize: '13px', padding: '8px 16px' }}>
               <Plus size={16} />
