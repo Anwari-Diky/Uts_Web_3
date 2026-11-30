@@ -910,121 +910,37 @@ export const ReportsAndExport = () => {
           </div>
         </div>
 
-        {/* Bagian Khusus Berbeda untuk Setiap Jenis Laporan */}
+        {/* Bagian Keterangan Khusus untuk Setiap Jenis Laporan */}
         {!loading && items.length > 0 && (
-          <div className="report-summary-box" style={{ marginBottom: '16px' }}>
-            {reportType === 'saw_ranking' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC' }}>
-                    <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600 }}>Perangkat Dievaluasi</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{items.length} Unit</div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2' }}>
-                    <div style={{ fontSize: '10px', color: '#991B1B', fontWeight: 600 }}>Prioritas Tinggi</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B91C1C' }}>{summary?.priority_bands?.Tinggi || 0} Unit</div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCD34D', backgroundColor: '#FFFBEB' }}>
-                    <div style={{ fontSize: '10px', color: '#92400E', fontWeight: 600 }}>Prioritas Sedang</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B45309' }}>{summary?.priority_bands?.Sedang || 0} Unit</div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF' }}>
-                    <div style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600 }}>Kandidat Upgrade</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#1D4ED8' }}>{summary?.upgrade_candidates || 0} Unit</div>
-                  </div>
-                </div>
-                {Array.isArray(summary?.criteria_snapshot) && summary.criteria_snapshot.length > 0 && (
-                  <div style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', fontSize: '10.5px', color: '#334155' }}>
-                    <strong>Snapshot Bobot Kriteria SAW ({summary.period_name || 'Run Terakhir'}):</strong>{' '}
-                    {summary.criteria_snapshot
-                      .map((c) => `${c.criterion_key || c.key}: ${c.name} (${c.attribute_type === 'cost' ? 'Cost' : 'Benefit'}, w=${Number(c.weight).toFixed(2)})`)
-                      .join(' • ')}
-                  </div>
-                )}
+          <div className="report-summary-box" style={{ marginBottom: '14px' }}>
+            {reportType === 'saw_ranking' && Array.isArray(summary?.criteria_snapshot) && summary.criteria_snapshot.length > 0 && (
+              <div style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', fontSize: '10.5px', color: '#334155', lineHeight: 1.5 }}>
+                <strong>Snapshot Bobot Kriteria SAW ({summary.period_name || 'Run Terakhir'}):</strong>{' '}
+                {summary.criteria_snapshot
+                  .map((c) => `${c.criterion_key || c.key}: ${c.name} (${c.attribute_type === 'cost' ? 'Cost' : 'Benefit'}, w=${Number(c.weight).toFixed(2)})`)
+                  .join(' • ')}
               </div>
             )}
 
             {reportType === 'decisions' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC' }}>
-                    <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600 }}>Total Usulan</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{summary?.total || items.length} Item</div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #86EFAC', backgroundColor: '#F0FDF4' }}>
-                    <div style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>Disetujui Pimpinan</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#15803D' }}>{summary?.approved || 0} Item</div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCD34D', backgroundColor: '#FFFBEB' }}>
-                    <div style={{ fontSize: '10px', color: '#92400E', fontWeight: 600 }}>Ditunda / Menunggu</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B45309' }}>{(summary?.deferred || 0) + (summary?.pending || 0)} Item</div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2' }}>
-                    <div style={{ fontSize: '10px', color: '#991B1B', fontWeight: 600 }}>Ditolak</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B91C1C' }}>{summary?.rejected || 0} Item</div>
-                  </div>
-                </div>
-                <p style={{ fontSize: '11px', color: '#374151', margin: 0, lineHeight: 1.45 }}>
-                  Berdasarkan hasil evaluasi metode Simple Additive Weighting (SAW) dan rekomendasi teknis tim laboratorium, berikut adalah rekapitulasi penetapan keputusan resmi Pimpinan terhadap perangkat periferal laboratorium:
-                </p>
-              </div>
+              <p style={{ fontSize: '11px', color: '#374151', margin: 0, lineHeight: 1.5 }}>
+                Berdasarkan hasil evaluasi metode Simple Additive Weighting (SAW) dan rekomendasi teknis tim laboratorium, berikut adalah rekapitulasi penetapan keputusan resmi Pimpinan terhadap perangkat periferal laboratorium:
+              </p>
             )}
 
-            {reportType === 'inventory' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC' }}>
-                    <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600 }}>Total Unit Perangkat</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{summary?.total_units ?? items.length} Unit</div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #86EFAC', backgroundColor: '#F0FDF4' }}>
-                    <div style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>Kondisi Baik</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#15803D' }}>{summary?.by_condition?.baik || 0} Unit</div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2' }}>
-                    <div style={{ fontSize: '10px', color: '#991B1B', fontWeight: 600 }}>Perlu Perhatian / Rusak</div>
-                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B91C1C' }}>
-                      {(summary?.by_condition?.perlu_perhatian || 0) +
-                        (summary?.by_condition?.rusak_ringan || 0) +
-                        (summary?.by_condition?.rusak_berat || 0) +
-                        (summary?.by_condition?.tidak_berfungsi || 0)}{' '}
-                      Unit
-                    </div>
-                  </div>
-                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF' }}>
-                    <div style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600 }}>Total Nilai Aset</div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#1D4ED8', marginTop: '1px' }}>{formatRupiah(summary?.total_value || 0)}</div>
-                  </div>
-                </div>
-                {Array.isArray(summary?.by_category) && summary.by_category.length > 0 && (
-                  <div style={{ padding: '7px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', fontSize: '10.5px', color: '#334155' }}>
-                    <strong>Rekapitulasi Kategori Inventaris:</strong>{' '}
-                    {summary.by_category.map((c) => `${c.name}: ${c.count} Unit`).join('  |  ')}
-                  </div>
-                )}
+            {reportType === 'inventory' && Array.isArray(summary?.by_category) && summary.by_category.length > 0 && (
+              <div style={{ padding: '7px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', fontSize: '10.5px', color: '#334155' }}>
+                <strong>Rekapitulasi Kategori Inventaris:</strong>{' '}
+                {summary.by_category.map((c) => `${c.name}: ${c.count} Unit`).join('  |  ')}
+                {'  •  '}
+                <strong>Total Nilai Aset:</strong> {formatRupiah(summary?.total_value || 0)}
               </div>
             )}
 
             {reportType === 'repairs' && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
-                <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC' }}>
-                  <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600 }}>Total Tugas Penanganan</div>
-                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{summary?.total_tasks ?? items.length} Tugas</div>
-                </div>
-                <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #86EFAC', backgroundColor: '#F0FDF4' }}>
-                  <div style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>Selesai / Dalam Proses</div>
-                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#15803D' }}>
-                    {summary?.completed || 0} Selesai • {summary?.in_progress || 0} Proses
-                  </div>
-                </div>
-                <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCD34D', backgroundColor: '#FFFBEB' }}>
-                  <div style={{ fontSize: '10px', color: '#92400E', fontWeight: 600 }}>Total Estimasi Biaya</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#B45309', marginTop: '1px' }}>{formatRupiah(summary?.total_estimated_cost || 0)}</div>
-                </div>
-                <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF' }}>
-                  <div style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600 }}>Total Biaya Riil Aktual</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#1D4ED8', marginTop: '1px' }}>{formatRupiah(summary?.total_actual_cost || 0)}</div>
-                </div>
+              <div style={{ padding: '7px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', fontSize: '10.5px', color: '#334155' }}>
+                <strong>Rekapitulasi Biaya Penanganan:</strong>{' '}
+                Total Estimasi {formatRupiah(summary?.total_estimated_cost || 0)}  |  Total Biaya Riil Aktual {formatRupiah(summary?.total_actual_cost || 0)}
               </div>
             )}
           </div>
