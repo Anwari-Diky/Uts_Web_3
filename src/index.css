@@ -240,6 +240,30 @@ button:focus-visible {
   }
 }
 
+.input-field {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-input);
+  font-size: 13.5px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background-color: var(--surface-white);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.input-field:focus {
+  border-color: var(--electric-blue);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+.input-field:disabled {
+  background-color: var(--bg-main);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
 .card {
   background-color: var(--base-white);
   border: 1px solid var(--border-soft);

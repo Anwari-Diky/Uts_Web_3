@@ -175,6 +175,10 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
       setProfileError('Nama pengguna (username) wajib diisi');
       return;
     }
+    if (!/^[a-zA-Z0-9._-]+$/.test(profileForm.username.trim())) {
+      setProfileError('Nama pengguna (username) tidak boleh mengandung spasi; gunakan huruf, angka, titik (.), strip (-), atau garis bawah (_). Untuk mengubah nama asli, cukup ubah kolom "Nama Lengkap / Nama Tampilan".');
+      return;
+    }
     if (!profileForm.email.trim()) {
       setProfileError('Alamat email wajib diisi');
       return;
@@ -216,7 +220,11 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
 
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(json?.error?.message || 'Gagal memperbarui profil');
+        const detailMsg = Array.isArray(json?.error?.details) && json.error.details.length > 0
+          ? json.error.details.map((d) => d.message).join('; ')
+          : '';
+        const baseMsg = json?.error?.message || 'Gagal memperbarui profil';
+        throw new Error(detailMsg ? `${baseMsg}: ${detailMsg}` : baseMsg);
       }
 
       // Update session in context
@@ -810,6 +818,9 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
                   placeholder="Masukkan nama lengkap Anda..."
                   required
                 />
+                <span style={{ display: 'block', fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
+                  Nama ini tampil pada aplikasi dan tanda tangan surat laporan resmi.
+                </span>
               </div>
 
               {/* Username & Email */}
@@ -823,9 +834,12 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
                     value={profileForm.username}
                     onChange={(e) => setProfileForm({ ...profileForm, username: e.target.value })}
                     className="input-field"
-                    placeholder="Username..."
+                    placeholder="Contoh: pimpinan.demo"
                     required
                   />
+                  <span style={{ display: 'block', fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
+                    Tanpa spasi (huruf, angka, titik, strip, atau _).
+                  </span>
                 </div>
 
                 <div>
