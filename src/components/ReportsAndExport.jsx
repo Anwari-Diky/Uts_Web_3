@@ -57,13 +57,85 @@ const getColumnAlignment = (key) => {
   return 'left';
 };
 
+const CONDITION_LABELS = {
+  baik: { label: 'Baik', bg: '#DCFCE7', color: '#15803D', border: '#86EFAC' },
+  perlu_perhatian: { label: 'Perlu Perhatian', bg: '#FEF3C7', color: '#B45309', border: '#FCD34D' },
+  rusak_ringan: { label: 'Rusak Ringan', bg: '#FEF3C7', color: '#D97706', border: '#FDE68A' },
+  rusak_berat: { label: 'Rusak Berat', bg: '#FEE2E2', color: '#B91C1C', border: '#FCA5A5' },
+  tidak_berfungsi: { label: 'Tidak Berfungsi', bg: '#FEE2E2', color: '#991B1B', border: '#F87171' },
+};
+
+const OPERATIONAL_LABELS = {
+  aktif: 'Aktif',
+  perlu_pemeriksaan: 'Perlu Pemeriksaan',
+  dalam_perbaikan: 'Dalam Perbaikan',
+  'di-upgrade': 'Di-upgrade',
+  nonaktif: 'Nonaktif',
+};
+
+const DECISION_LABELS = {
+  APPROVED: { label: 'Disetujui', bg: '#DCFCE7', color: '#15803D', border: '#86EFAC' },
+  REJECTED: { label: 'Ditolak', bg: '#FEE2E2', color: '#B91C1C', border: '#FCA5A5' },
+  DEFERRED: { label: 'Ditunda', bg: '#FEF3C7', color: '#B45309', border: '#FCD34D' },
+  PENDING: { label: 'Menunggu', bg: '#E2E8F0', color: '#475569', border: '#CBD5E1' },
+};
+
+const REPAIR_STATUS_LABELS = {
+  COMPLETED: { label: 'Selesai', bg: '#DCFCE7', color: '#15803D', border: '#86EFAC' },
+  IN_PROGRESS: { label: 'Dalam Proses', bg: '#DBEAFE', color: '#1D4ED8', border: '#93C5FD' },
+  PLANNED: { label: 'Direncanakan', bg: '#FEF3C7', color: '#B45309', border: '#FCD34D' },
+  CANCELLED: { label: 'Dibatalkan', bg: '#F1F5F9', color: '#64748B', border: '#CBD5E1' },
+};
+
+const ACTION_TYPE_LABELS = {
+  REPAIR: 'Perbaikan',
+  UPGRADE: 'Upgrade',
+  REPLACEMENT: 'Penggantian',
+  MAINTENANCE: 'Pemeliharaan',
+  INSPECTION: 'Inspeksi',
+};
+
+const REPORT_TYPES = [
+  {
+    id: 'saw_ranking',
+    label: 'Hasil & Peringkat SAW',
+    desc: 'Matriks nilai preferensi (V) dan prioritas',
+    docCode: 'SAW',
+    icon: TrendingUp,
+  },
+  {
+    id: 'decisions',
+    label: 'Keputusan Pimpinan',
+    desc: 'Status persetujuan dan arahan resmi',
+    docCode: 'KEP',
+    icon: CheckCircle2,
+  },
+  {
+    id: 'inventory',
+    label: 'Data Perangkat Lab',
+    desc: 'Inventaris, kondisi fisik, dan nilai aset',
+    docCode: 'INV',
+    icon: HardDrive,
+  },
+  {
+    id: 'repairs',
+    label: 'Riwayat Perbaikan',
+    desc: 'Tindak lanjut teknisi dan realisasi biaya',
+    docCode: 'SRV',
+    icon: Wrench,
+  },
+];
+
 export const ReportsAndExport = () => {
-  const { user, token } = useAuth();
+  const { token } = useAuth();
   const [reportType, setReportType] = useState('saw_ranking');
   const [periods, setPeriods] = useState([]);
   const [selectedPeriodId, setSelectedPeriodId] = useState('');
   const [categories, setCategories] = useState([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [locations, setLocations] = useState([]);
+  const [selectedLocationId, setSelectedLocationId] = useState('');
+  const [selectedCondition, setSelectedCondition] = useState('');
   const [paperSize, setPaperSize] = useState('A4'); // 'A4' | 'F4'
   const [orientation, setOrientation] = useState('portrait'); // 'portrait' | 'landscape'
 
@@ -74,9 +146,10 @@ export const ReportsAndExport = () => {
   // Fetch initial filters & settings
   const fetchSettingsAndFilters = useCallback(async () => {
     try {
-      const [resP, resC, resS] = await Promise.all([
+      const [resP, resC, resL, resS] = await Promise.all([
         fetch('/api/v1/assessment-periods', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/v1/device-categories', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/v1/locations', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/v1/settings', { headers: { Authorization: `Bearer ${token}` } }),
       ]);
 
@@ -89,6 +162,10 @@ export const ReportsAndExport = () => {
 
       if (resC.ok) {
         setCategories((await resC.json()).data || []);
+      }
+
+      if (resL.ok) {
+        setLocations((await resL.json()).data || []);
       }
 
       if (resS.ok) {
@@ -125,8 +202,14 @@ export const ReportsAndExport = () => {
       const queryParams = new URLSearchParams({
         type: reportType,
       });
-      if (selectedPeriodId) queryParams.set('period_id', selectedPeriodId);
-      if (selectedCategoryId) queryParams.set('category_id', selectedCategoryId);
+      if (selectedPeriodId && (reportType === 'saw_ranking' || reportType === 'decisions')) {
+        queryParams.set('period_id', selectedPeriodId);
+      }
+      if (reportType === 'inventory') {
+        if (selectedCategoryId) queryParams.set('category_id', selectedCategoryId);
+        if (selectedLocationId) queryParams.set('location_id', selectedLocationId);
+        if (selectedCondition) queryParams.set('condition_status', selectedCondition);
+      }
 
       const res = await fetch(`/api/v1/reports/data?${queryParams.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -140,7 +223,7 @@ export const ReportsAndExport = () => {
     } finally {
       setLoading(false);
     }
-  }, [token, reportType, selectedPeriodId, selectedCategoryId]);
+  }, [token, reportType, selectedPeriodId, selectedCategoryId, selectedLocationId, selectedCondition]);
 
   useEffect(() => {
     fetchReport();
@@ -151,8 +234,14 @@ export const ReportsAndExport = () => {
     const queryParams = new URLSearchParams({
       type: reportType,
     });
-    if (selectedPeriodId) queryParams.set('period_id', selectedPeriodId);
-    if (selectedCategoryId) queryParams.set('category_id', selectedCategoryId);
+    if (selectedPeriodId && (reportType === 'saw_ranking' || reportType === 'decisions')) {
+      queryParams.set('period_id', selectedPeriodId);
+    }
+    if (reportType === 'inventory') {
+      if (selectedCategoryId) queryParams.set('category_id', selectedCategoryId);
+      if (selectedLocationId) queryParams.set('location_id', selectedLocationId);
+      if (selectedCondition) queryParams.set('condition_status', selectedCondition);
+    }
 
     const url = `/api/v1/reports/export/csv?${queryParams.toString()}`;
     fetch(url, { headers: { Authorization: `Bearer ${token}` } })
@@ -176,7 +265,23 @@ export const ReportsAndExport = () => {
 
   const columns = reportData?.columns || [];
   const items = reportData?.items || [];
+  const summary = reportData?.summary || {};
+  const signees = reportData?.signees || {};
   const logoUrl = settings?.app_branding?.logo_url || null;
+  const activeReportMeta = REPORT_TYPES.find((r) => r.id === reportType) || REPORT_TYPES[0];
+
+  const teknisiDisplayName =
+    signees?.teknisi?.full_name ||
+    settings?.report_signees?.teknisi_name ||
+    'Teknisi Laboratorium';
+
+  const pimpinanDisplayName =
+    signees?.pimpinan?.full_name ||
+    settings?.report_signees?.kepala_lab_name ||
+    'Pimpinan / Kepala Lab';
+
+  const activePeriodObj = periods.find((p) => p.id === parseInt(selectedPeriodId, 10));
+  const docNumber = `SPK-LAB/${activeReportMeta.docCode}/${new Date().getFullYear()}/${String(new Date().getMonth() + 1).padStart(2, '0')}`;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -230,6 +335,10 @@ export const ReportsAndExport = () => {
               box-shadow: none !important;
               border: none !important;
             }
+            .print-document-wrapper {
+              overflow: visible !important;
+              padding: 0 !important;
+            }
             .print-document {
               display: block !important;
               width: 100% !important;
@@ -256,11 +365,14 @@ export const ReportsAndExport = () => {
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
-            .table td span {
+            .table td span,
+            .report-summary-box,
+            .report-summary-box div {
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
             .print-signatures,
+            .report-summary-box,
             tr {
               page-break-inside: avoid !important;
             }
@@ -281,32 +393,33 @@ export const ReportsAndExport = () => {
             flexWrap: 'wrap',
             gap: '16px',
             backgroundColor: '#ffffff',
-            borderRadius: '16px',
+            borderRadius: '14px',
             border: '1px solid var(--border-soft)',
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <FileSpreadsheet size={22} color="var(--brand-forest)" />
-              <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                Modul Laporan &amp; Dokumen Resmi
-              </h2>
-              <span
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <div
                 style={{
-                  backgroundColor: 'var(--surface-sage)',
-                  color: 'var(--brand-forest)',
-                  padding: '3px 10px',
-                  borderRadius: '20px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  border: '1px solid #c8dcd0',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '10px',
+                  backgroundColor: 'var(--electric-blue-light)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--electric-blue)',
                 }}
               >
-                Dokumen Resmi
-              </span>
+                <FileSpreadsheet size={20} />
+              </div>
+              <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                Manajemen Laporan &amp; Dokumen Resmi
+              </h2>
+              <span className="badge badge-info">Dokumen Resmi</span>
             </div>
-            <p style={{ fontSize: '13px', color: 'var(--text-gray-green)', marginTop: '4px' }}>
-              Pratinjau dan cetak dokumen resmi (A4/F4) atau ekspor data ke Excel (CSV).
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '6px' }}>
+              Setiap jenis laporan memiliki ringkasan analisis khusus, pratinjau cetak (A4/F4), dan ekspor Excel (.CSV).
             </p>
           </div>
 
@@ -317,7 +430,7 @@ export const ReportsAndExport = () => {
               style={{ fontSize: '13px', padding: '9px 16px', borderRadius: '10px' }}
               title="Unduh berkas Microsoft Excel (.CSV)"
             >
-              <Download size={14} color="var(--brand-forest)" />
+              <Download size={15} color="var(--electric-blue)" />
               Unduh Excel (.CSV)
             </button>
 
@@ -328,7 +441,6 @@ export const ReportsAndExport = () => {
                 fontSize: '13px',
                 padding: '9px 18px',
                 borderRadius: '10px',
-                boxShadow: '0 4px 12px rgba(32, 91, 67, 0.22)',
               }}
               title="Cetak atau Simpan PDF dengan KOP Surat Resmi"
             >
@@ -336,6 +448,63 @@ export const ReportsAndExport = () => {
               Cetak / Simpan PDF
             </button>
           </div>
+        </div>
+
+        {/* 4-Card Report Type Switcher */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
+            gap: '12px',
+          }}
+        >
+          {REPORT_TYPES.map((rt) => {
+            const Icon = rt.icon;
+            const isActive = reportType === rt.id;
+            return (
+              <button
+                key={rt.id}
+                type="button"
+                onClick={() => setReportType(rt.id)}
+                style={{
+                  textAlign: 'left',
+                  padding: '14px 16px',
+                  borderRadius: '12px',
+                  border: isActive ? '2px solid var(--electric-blue)' : '1px solid var(--border-soft)',
+                  backgroundColor: isActive ? '#EFF6FF' : '#FFFFFF',
+                  boxShadow: isActive ? '0 4px 12px rgba(59, 130, 246, 0.12)' : 'var(--shadow-sm)',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '12px',
+                  cursor: 'pointer',
+                }}
+              >
+                <div
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '9px',
+                    backgroundColor: isActive ? 'var(--electric-blue)' : '#F1F5F9',
+                    color: isActive ? '#FFFFFF' : '#64748B',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Icon size={17} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: isActive ? 'var(--primary-navy)' : 'var(--text-primary)' }}>
+                    {rt.label}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px', lineHeight: 1.35 }}>
+                    {rt.desc}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* Filter & Paper Format Bar */}
@@ -353,33 +522,7 @@ export const ReportsAndExport = () => {
             border: '1px solid var(--border-soft)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-            {/* Jenis Laporan */}
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
-                Jenis Laporan Dokumen:
-              </label>
-              <select
-                value={reportType}
-                onChange={(e) => setReportType(e.target.value)}
-                className="input-select"
-                style={{
-                  fontSize: '13px',
-                  padding: '8px 12px',
-                  minWidth: '240px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-soft)',
-                  backgroundColor: 'var(--canvas-soft)',
-                  outline: 'none',
-                }}
-              >
-                <option value="saw_ranking">1. Hasil Kalkulasi &amp; Peringkat SAW</option>
-                <option value="decisions">2. Keputusan Rekomendasi Pimpinan</option>
-                <option value="inventory">3. Inventaris &amp; Kondisi Fisik Perangkat</option>
-                <option value="repairs">4. Pelaksanaan Riwayat Perbaikan &amp; Biaya</option>
-              </select>
-            </div>
-
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
             {/* Filter Periode */}
             {(reportType === 'saw_ranking' || reportType === 'decisions') && (
               <div>
@@ -393,7 +536,7 @@ export const ReportsAndExport = () => {
                   style={{
                     fontSize: '13px',
                     padding: '8px 12px',
-                    minWidth: '170px',
+                    minWidth: '185px',
                     borderRadius: '8px',
                     border: '1px solid var(--border-soft)',
                     backgroundColor: 'var(--canvas-soft)',
@@ -410,34 +553,84 @@ export const ReportsAndExport = () => {
               </div>
             )}
 
-            {/* Filter Kategori */}
+            {/* Filter Inventaris: Kategori, Lokasi, Kondisi */}
             {reportType === 'inventory' && (
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
-                  Kategori Perangkat:
-                </label>
-                <select
-                  value={selectedCategoryId}
-                  onChange={(e) => setSelectedCategoryId(e.target.value)}
-                  className="input-select"
-                  style={{
-                    fontSize: '13px',
-                    padding: '8px 12px',
-                    minWidth: '170px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-soft)',
-                    backgroundColor: 'var(--canvas-soft)',
-                    outline: 'none',
-                  }}
-                >
-                  <option value="">Semua Kategori</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
+                    Kategori Perangkat:
+                  </label>
+                  <select
+                    value={selectedCategoryId}
+                    onChange={(e) => setSelectedCategoryId(e.target.value)}
+                    style={{
+                      fontSize: '13px',
+                      padding: '8px 12px',
+                      minWidth: '155px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-soft)',
+                      backgroundColor: 'var(--canvas-soft)',
+                    }}
+                  >
+                    <option value="">Semua Kategori</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
+                    Lokasi Lab:
+                  </label>
+                  <select
+                    value={selectedLocationId}
+                    onChange={(e) => setSelectedLocationId(e.target.value)}
+                    style={{
+                      fontSize: '13px',
+                      padding: '8px 12px',
+                      minWidth: '155px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-soft)',
+                      backgroundColor: 'var(--canvas-soft)',
+                    }}
+                  >
+                    <option value="">Semua Lokasi</option>
+                    {locations.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
+                    Kondisi Fisik:
+                  </label>
+                  <select
+                    value={selectedCondition}
+                    onChange={(e) => setSelectedCondition(e.target.value)}
+                    style={{
+                      fontSize: '13px',
+                      padding: '8px 12px',
+                      minWidth: '155px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-soft)',
+                      backgroundColor: 'var(--canvas-soft)',
+                    }}
+                  >
+                    <option value="">Semua Kondisi</option>
+                    <option value="baik">Baik</option>
+                    <option value="perlu_perhatian">Perlu Perhatian</option>
+                    <option value="rusak_ringan">Rusak Ringan</option>
+                    <option value="rusak_berat">Rusak Berat</option>
+                    <option value="tidak_berfungsi">Tidak Berfungsi</option>
+                  </select>
+                </div>
+              </>
             )}
 
             {/* Paper Size Switcher (A4 vs F4) */}
@@ -519,17 +712,24 @@ export const ReportsAndExport = () => {
             </div>
           </div>
 
-          <div style={{ fontSize: '12px', color: 'var(--text-gray-green)', textAlign: 'right' }}>
-            Setting: <strong>{paperSize === 'F4' ? 'F4 / Folio' : 'A4'}</strong> • <strong>{orientation === 'landscape' ? 'Lanskap' : 'Potret'}</strong>
+          <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', textAlign: 'right' }}>
+            <div>
+              Format: <strong>{paperSize === 'F4' ? 'F4 / Folio' : 'A4'}</strong> • <strong>{orientation === 'landscape' ? 'Lanskap' : 'Potret'}</strong>
+            </div>
+            <div style={{ marginTop: '3px' }}>
+              Penandatangan Otomatis (User Aktif): <strong>{teknisiDisplayName}</strong> &amp; <strong>{pimpinanDisplayName}</strong>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Printable Report Document Container */}
+      {/* Printable Report Document Container (Scrollable horizontally on narrow mobile screens) */}
+      <div className="print-document-wrapper" style={{ width: '100%', overflowX: 'auto', paddingBottom: '8px' }}>
       <div
         className="card print-document"
         style={{
           width: '100%',
+          minWidth: '640px',
           maxWidth:
             orientation === 'landscape'
               ? paperSize === 'F4'
@@ -697,24 +897,146 @@ export const ReportsAndExport = () => {
           <div style={{ borderBottom: '3px solid #111827', marginTop: '6px' }} />
           <div style={{ borderBottom: '1px solid #111827', marginTop: '2px', marginBottom: '18px' }} />
 
-          {/* Judul Dokumen Laporan & Tanggal */}
-          <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111827', textTransform: 'uppercase', textDecoration: 'underline', letterSpacing: '0.3px' }}>
+          {/* Judul Dokumen Laporan & Nomor Surat */}
+          <div style={{ textAlign: 'center', marginBottom: '14px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#111827', textTransform: 'uppercase', textDecoration: 'underline', letterSpacing: '0.3px', margin: 0 }}>
               {reportData?.title || 'Laporan Resmi Laboratorium'}
             </h3>
-            <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '4px' }}>
-              Periode: <strong>{periods.find((p) => p.id === parseInt(selectedPeriodId, 10))?.name || 'Tahun Ajaran 2026/Ganjil'}</strong> • Dicetak: {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+            <div style={{ fontSize: '11.5px', color: '#4B5563', marginTop: '4px' }}>
+              Nomor: <strong>{docNumber}</strong> • Periode:{' '}
+              <strong>{activePeriodObj?.name || 'Tahun Ajaran 2026/Ganjil'}</strong> • Dicetak:{' '}
+              {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
             </div>
           </div>
         </div>
 
+        {/* Bagian Khusus Berbeda untuk Setiap Jenis Laporan */}
+        {!loading && items.length > 0 && (
+          <div className="report-summary-box" style={{ marginBottom: '16px' }}>
+            {reportType === 'saw_ranking' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC' }}>
+                    <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600 }}>Perangkat Dievaluasi</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{items.length} Unit</div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2' }}>
+                    <div style={{ fontSize: '10px', color: '#991B1B', fontWeight: 600 }}>Prioritas Tinggi</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B91C1C' }}>{summary?.priority_bands?.Tinggi || 0} Unit</div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCD34D', backgroundColor: '#FFFBEB' }}>
+                    <div style={{ fontSize: '10px', color: '#92400E', fontWeight: 600 }}>Prioritas Sedang</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B45309' }}>{summary?.priority_bands?.Sedang || 0} Unit</div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF' }}>
+                    <div style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600 }}>Kandidat Upgrade</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#1D4ED8' }}>{summary?.upgrade_candidates || 0} Unit</div>
+                  </div>
+                </div>
+                {Array.isArray(summary?.criteria_snapshot) && summary.criteria_snapshot.length > 0 && (
+                  <div style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', fontSize: '10.5px', color: '#334155' }}>
+                    <strong>Snapshot Bobot Kriteria SAW ({summary.period_name || 'Run Terakhir'}):</strong>{' '}
+                    {summary.criteria_snapshot
+                      .map((c) => `${c.criterion_key || c.key}: ${c.name} (${c.attribute_type === 'cost' ? 'Cost' : 'Benefit'}, w=${Number(c.weight).toFixed(2)})`)
+                      .join(' • ')}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {reportType === 'decisions' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC' }}>
+                    <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600 }}>Total Usulan</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{summary?.total || items.length} Item</div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #86EFAC', backgroundColor: '#F0FDF4' }}>
+                    <div style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>Disetujui Pimpinan</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#15803D' }}>{summary?.approved || 0} Item</div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCD34D', backgroundColor: '#FFFBEB' }}>
+                    <div style={{ fontSize: '10px', color: '#92400E', fontWeight: 600 }}>Ditunda / Menunggu</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B45309' }}>{(summary?.deferred || 0) + (summary?.pending || 0)} Item</div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2' }}>
+                    <div style={{ fontSize: '10px', color: '#991B1B', fontWeight: 600 }}>Ditolak</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B91C1C' }}>{summary?.rejected || 0} Item</div>
+                  </div>
+                </div>
+                <p style={{ fontSize: '11px', color: '#374151', margin: 0, lineHeight: 1.45 }}>
+                  Berdasarkan hasil evaluasi metode Simple Additive Weighting (SAW) dan rekomendasi teknis tim laboratorium, berikut adalah rekapitulasi penetapan keputusan resmi Pimpinan terhadap perangkat periferal laboratorium:
+                </p>
+              </div>
+            )}
+
+            {reportType === 'inventory' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC' }}>
+                    <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600 }}>Total Unit Perangkat</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{summary?.total_units ?? items.length} Unit</div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #86EFAC', backgroundColor: '#F0FDF4' }}>
+                    <div style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>Kondisi Baik</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#15803D' }}>{summary?.by_condition?.baik || 0} Unit</div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCA5A5', backgroundColor: '#FEF2F2' }}>
+                    <div style={{ fontSize: '10px', color: '#991B1B', fontWeight: 600 }}>Perlu Perhatian / Rusak</div>
+                    <div style={{ fontSize: '15px', fontWeight: 800, color: '#B91C1C' }}>
+                      {(summary?.by_condition?.perlu_perhatian || 0) +
+                        (summary?.by_condition?.rusak_ringan || 0) +
+                        (summary?.by_condition?.rusak_berat || 0) +
+                        (summary?.by_condition?.tidak_berfungsi || 0)}{' '}
+                      Unit
+                    </div>
+                  </div>
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF' }}>
+                    <div style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600 }}>Total Nilai Aset</div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#1D4ED8', marginTop: '1px' }}>{formatRupiah(summary?.total_value || 0)}</div>
+                  </div>
+                </div>
+                {Array.isArray(summary?.by_category) && summary.by_category.length > 0 && (
+                  <div style={{ padding: '7px 12px', borderRadius: '6px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', fontSize: '10.5px', color: '#334155' }}>
+                    <strong>Rekapitulasi Kategori Inventaris:</strong>{' '}
+                    {summary.by_category.map((c) => `${c.name}: ${c.count} Unit`).join('  |  ')}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {reportType === 'repairs' && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC' }}>
+                  <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 600 }}>Total Tugas Penanganan</div>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>{summary?.total_tasks ?? items.length} Tugas</div>
+                </div>
+                <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #86EFAC', backgroundColor: '#F0FDF4' }}>
+                  <div style={{ fontSize: '10px', color: '#166534', fontWeight: 600 }}>Selesai / Dalam Proses</div>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#15803D' }}>
+                    {summary?.completed || 0} Selesai • {summary?.in_progress || 0} Proses
+                  </div>
+                </div>
+                <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #FCD34D', backgroundColor: '#FFFBEB' }}>
+                  <div style={{ fontSize: '10px', color: '#92400E', fontWeight: 600 }}>Total Estimasi Biaya</div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#B45309', marginTop: '1px' }}>{formatRupiah(summary?.total_estimated_cost || 0)}</div>
+                </div>
+                <div style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF' }}>
+                  <div style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600 }}>Total Biaya Riil Aktual</div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#1D4ED8', marginTop: '1px' }}>{formatRupiah(summary?.total_actual_cost || 0)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Tabel Data Laporan */}
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-gray-green)' }}>
+          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
             Memuat data laporan...
           </div>
         ) : items.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-gray-green)' }}>
+          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)', border: '1px dashed #CBD5E1', borderRadius: '8px', marginBottom: '20px' }}>
             Tidak ada data untuk kriteria laporan yang dipilih.
           </div>
         ) : (
@@ -755,6 +1077,15 @@ export const ReportsAndExport = () => {
                       const isCode = col.key === 'code' || col.key === 'device_code';
                       const isPreference = col.key === 'preference_value';
                       const isPriority = col.key === 'priority_band';
+                      const isCondition = col.key === 'condition_status';
+                      const isOperational = col.key === 'operational_status';
+                      const isDecision = col.key === 'decision_status';
+                      const isRepairStatus = col.key === 'status' && reportType === 'repairs';
+                      const isActionType = col.key === 'action_type';
+
+                      const condMeta = isCondition ? CONDITION_LABELS[val] : null;
+                      const decMeta = isDecision ? DECISION_LABELS[String(val || '').toUpperCase()] : null;
+                      const repMeta = isRepairStatus ? REPAIR_STATUS_LABELS[String(val || '').toUpperCase()] : null;
 
                       return (
                         <td
@@ -797,6 +1128,59 @@ export const ReportsAndExport = () => {
                             >
                               {val || '-'}
                             </span>
+                          ) : isCondition && condMeta ? (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                padding: '2px 8px',
+                                borderRadius: '4px',
+                                fontWeight: 700,
+                                fontSize: '10px',
+                                backgroundColor: condMeta.bg,
+                                color: condMeta.color,
+                                border: `1px solid ${condMeta.border}`,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {condMeta.label}
+                            </span>
+                          ) : isOperational ? (
+                            <span>{OPERATIONAL_LABELS[val] || val || '-'}</span>
+                          ) : isDecision && decMeta ? (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                padding: '2px 8px',
+                                borderRadius: '4px',
+                                fontWeight: 700,
+                                fontSize: '10px',
+                                backgroundColor: decMeta.bg,
+                                color: decMeta.color,
+                                border: `1px solid ${decMeta.border}`,
+                              }}
+                            >
+                              {decMeta.label}
+                            </span>
+                          ) : isRepairStatus && repMeta ? (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                padding: '2px 8px',
+                                borderRadius: '4px',
+                                fontWeight: 700,
+                                fontSize: '10px',
+                                backgroundColor: repMeta.bg,
+                                color: repMeta.color,
+                                border: `1px solid ${repMeta.border}`,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {repMeta.label}
+                            </span>
+                          ) : isActionType ? (
+                            <span style={{ fontWeight: 600 }}>
+                              {ACTION_TYPE_LABELS[String(val || '').toUpperCase()] || val || '-'}
+                            </span>
                           ) : isPreference ? (
                             <span style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '0.3px', fontWeight: 700 }}>
                               {val ?? '-'}
@@ -813,6 +1197,8 @@ export const ReportsAndExport = () => {
                             <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                               {formatRupiah(val)}
                             </span>
+                          ) : isCost && val === null ? (
+                            <span style={{ color: '#6B7280' }}>-</span>
                           ) : (
                             String(val ?? '-')
                           )}
@@ -826,7 +1212,7 @@ export const ReportsAndExport = () => {
           </div>
         )}
 
-        {/* Lembar Pengesahan Resmi (Sign-off Block) */}
+        {/* Lembar Pengesahan Resmi (Sign-off Block - Otomatis dari Nama Asli User Role Teknisi & Pimpinan) */}
         <div
           className="print-signatures"
           style={{
@@ -838,36 +1224,37 @@ export const ReportsAndExport = () => {
             pageBreakInside: 'avoid',
           }}
         >
-          {/* Penandatangan Kiri: Teknisi Laboratorium */}
-          <div style={{ textAlign: 'center', width: '220px' }}>
+          {/* Penandatangan Kiri: Teknisi Laboratorium (Nama asli dari user role 'teknisi') */}
+          <div style={{ textAlign: 'center', width: '240px' }}>
             <div>Diverifikasi oleh,</div>
-            <div style={{ fontWeight: 600, marginTop: '2px' }}>Teknisi Laboratorium</div>
-            <div style={{ height: '60px' }} />
+            <div style={{ fontWeight: 600, marginTop: '2px' }}>Teknisi Laboratorium Komputer</div>
+            <div style={{ height: '62px' }} />
             <div style={{ fontWeight: 700, textDecoration: 'underline' }}>
-              {settings?.report_signees?.teknisi_name || 'Diki Anwari S.Kom'}
+              {teknisiDisplayName}
             </div>
             <div style={{ fontSize: '11px', color: '#4B5563', marginTop: '2px' }}>
-              {settings?.report_signees?.teknisi_nip || 'NIP. 19880412 201402 1 002'}
+              {signees?.teknisi?.email || settings?.report_signees?.teknisi_nip || 'Teknisi Pelaksana Lab'}
             </div>
           </div>
 
-          {/* Penandatangan Kanan: Kepala Laboratorium Komputer */}
-          <div style={{ textAlign: 'center', width: '220px' }}>
+          {/* Penandatangan Kanan: Pimpinan (Nama asli dari user role 'pimpinan') */}
+          <div style={{ textAlign: 'center', width: '240px' }}>
             <div>
               {settings?.lab_identity?.location || 'Bogor'},{' '}
               {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
             </div>
             <div style={{ fontWeight: 600, marginTop: '2px' }}>Mengetahui &amp; Menyetujui,</div>
-            <div style={{ fontWeight: 600 }}>Kepala Laboratorium Komputer</div>
-            <div style={{ height: '60px' }} />
+            <div style={{ fontWeight: 600 }}>Pimpinan / Kepala Laboratorium</div>
+            <div style={{ height: '62px' }} />
             <div style={{ fontWeight: 700, textDecoration: 'underline' }}>
-              {settings?.report_signees?.kepala_lab_name || 'Muhammad Ridwan Abdullah S.Kom'}
+              {pimpinanDisplayName}
             </div>
             <div style={{ fontSize: '11px', color: '#4B5563', marginTop: '2px' }}>
-              {settings?.report_signees?.kepala_lab_title || 'Kepala Unit IT & Lab Komputer'}
+              {signees?.pimpinan?.email || settings?.report_signees?.kepala_lab_title || 'Pimpinan Pondok Pesantren / Lab'}
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
