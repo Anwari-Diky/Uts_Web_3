@@ -171,12 +171,12 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
       setProfileError('Nama lengkap wajib diisi');
       return;
     }
-    if (!profileForm.username.trim()) {
-      setProfileError('Nama pengguna (username) wajib diisi');
+    if (!profileForm.username.trim() || profileForm.username.trim().length < 3) {
+      setProfileError('Nama pengguna (username) minimal 3 karakter');
       return;
     }
-    if (!/^[a-zA-Z0-9._-]+$/.test(profileForm.username.trim())) {
-      setProfileError('Nama pengguna (username) tidak boleh mengandung spasi; gunakan huruf, angka, titik (.), strip (-), atau garis bawah (_). Untuk mengubah nama asli, cukup ubah kolom "Nama Lengkap / Nama Tampilan".');
+    if (!/^[a-zA-Z0-9._ -]+$/.test(profileForm.username.trim())) {
+      setProfileError('Nama pengguna (username) hanya boleh mengandung huruf, angka, spasi, titik (.), strip (-), atau garis bawah (_).');
       return;
     }
     if (!profileForm.email.trim()) {
@@ -838,7 +838,7 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
                     required
                   />
                   <span style={{ display: 'block', fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
-                    Tanpa spasi (huruf, angka, titik, strip, atau _).
+                    Boleh huruf, angka, spasi, titik (.), strip (-), atau garis bawah (_).
                   </span>
                 </div>
 
