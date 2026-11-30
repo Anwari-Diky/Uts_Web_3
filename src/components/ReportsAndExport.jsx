@@ -382,16 +382,18 @@ export const ReportsAndExport = () => {
 
       {/* Non-print Toolbar & Controls */}
       <div className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        {/* Frozen / Sticky Header & Report Type Switcher */}
+        <div className="reports-sticky-toolbar">
         {/* Header Bar */}
         <div
           className="card"
           style={{
-            padding: '20px 24px',
+            padding: '16px 22px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: '16px',
+            gap: '14px',
             backgroundColor: '#ffffff',
             borderRadius: '14px',
             border: '1px solid var(--border-soft)',
@@ -505,6 +507,7 @@ export const ReportsAndExport = () => {
               </button>
             );
           })}
+        </div>
         </div>
 
         {/* Filter & Paper Format Bar */}

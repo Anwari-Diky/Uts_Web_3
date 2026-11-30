@@ -111,7 +111,29 @@ button:focus-visible {
   width: 100%;
   background-color: var(--bg-main);
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+.reports-sticky-toolbar {
+  position: sticky;
+  top: 60px;
+  z-index: 20;
+  background-color: var(--canvas-soft);
+  padding-top: 4px;
+  padding-bottom: 12px;
+  margin-top: -4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 768px) {
+  .reports-sticky-toolbar {
+    position: static;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-top: 0;
+  }
 }
 
 .app-main-layout {
