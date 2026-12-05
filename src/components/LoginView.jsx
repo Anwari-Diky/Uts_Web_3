@@ -27,13 +27,15 @@ export const LoginView = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Branding state
+  // Branding state (tersambung dengan database system_settings / profil lembaga)
   const [branding, setBranding] = useState({
     app_title: 'SPK Periferal',
     institution_name: 'Ponpes Al Ihsan Baron',
     logo_url: null,
+    login_bg_url: null,
   });
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
+  const [bgLoadFailed, setBgLoadFailed] = useState(false);
 
   // Forgot Password / Email Reset state
   const [showResetModal, setShowResetModal] = useState(false);
@@ -59,7 +61,10 @@ export const LoginView = () => {
               app_title: json.data.app_title || 'SPK Periferal',
               institution_name: json.data.institution_name || 'Ponpes Al Ihsan Baron',
               logo_url: json.data.logo_url || null,
+              login_bg_url: json.data.login_bg_url || null,
             });
+            setLogoLoadFailed(false);
+            setBgLoadFailed(false);
           }
         }
       } catch (err) {
@@ -69,8 +74,20 @@ export const LoginView = () => {
 
     fetchBranding();
 
+    const handleBrandingUpdate = (e) => {
+      if (e.detail) {
+        setBranding((prev) => ({ ...prev, ...e.detail }));
+        setLogoLoadFailed(false);
+        setBgLoadFailed(false);
+      } else {
+        fetchBranding();
+      }
+    };
+    window.addEventListener('app-branding-updated', handleBrandingUpdate);
+
     return () => {
       isMounted = false;
+      window.removeEventListener('app-branding-updated', handleBrandingUpdate);
     };
   }, []);
 
@@ -183,6 +200,36 @@ export const LoginView = () => {
       {/* PANEL KIRI: INFORMASI LABORATORIUM KOMPUTER & SISTEM SPK       */}
       {/* ============================================================== */}
       <div className="login-info-panel">
+        {/* Custom Background Image from System Settings (Responsive Cover) */}
+        {branding.login_bg_url && !bgLoadFailed && (
+          <>
+            <img
+              src={branding.login_bg_url}
+              alt="Latar Belakang Laboratorium"
+              onError={() => setBgLoadFailed(true)}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                objectPosition: 'center',
+                zIndex: 0,
+                pointerEvents: 'none',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(145deg, rgba(11, 20, 55, 0.84) 0%, rgba(23, 37, 84, 0.78) 55%, rgba(30, 58, 138, 0.82) 100%)',
+                zIndex: 0,
+                pointerEvents: 'none',
+              }}
+            />
+          </>
+        )}
+
         {/* Ambient Animated Orbs & Subtle Grid */}
         <div
           style={{
@@ -420,20 +467,49 @@ export const LoginView = () => {
           {/* Top Gradient Accent Bar */}
           <div style={{ height: '5px', background: 'linear-gradient(90deg, #172554 0%, #3B82F6 55%, #22D3EE 100%)' }} />
 
-          <div style={{ padding: '32px 30px 30px 30px' }}>
-            {/* Form Header */}
-            <div style={{ marginBottom: '22px' }}>
+          <div style={{ padding: '30px 28px 28px 28px' }}>
+            {/* Form Header — Rata Tengah dengan Logo dari Database */}
+            <div style={{ marginBottom: '22px', textAlign: 'center' }}>
+              <div
+                style={{
+                  width: '62px',
+                  height: '62px',
+                  margin: '0 auto 12px auto',
+                  borderRadius: '16px',
+                  backgroundColor: branding.logo_url && !logoLoadFailed ? '#FFFFFF' : '#172554',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1.5px solid rgba(59, 130, 246, 0.35)',
+                  boxShadow: '0 8px 20px rgba(37, 99, 235, 0.14)',
+                  overflow: 'hidden',
+                  padding: branding.logo_url && !logoLoadFailed ? '5px' : 0,
+                }}
+              >
+                {branding.logo_url && !logoLoadFailed ? (
+                  <img
+                    src={branding.logo_url}
+                    alt="Logo Aplikasi"
+                    onError={() => setLogoLoadFailed(true)}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  />
+                ) : (
+                  <Server size={28} color="#22D3EE" />
+                )}
+              </div>
+
               <div
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: '6px',
                   fontSize: '11.5px',
                   fontWeight: 700,
                   color: 'var(--electric-blue)',
                   backgroundColor: '#EFF6FF',
                   border: '1px solid #BFDBFE',
-                  padding: '4px 10px',
+                  padding: '4px 12px',
                   borderRadius: '20px',
                   marginBottom: '10px',
                 }}
@@ -444,12 +520,12 @@ export const LoginView = () => {
               <h2 style={{ fontSize: '21px', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
                 Masuk ke Sistem
               </h2>
-              <p style={{ fontSize: '13px', color: '#64748B', margin: '5px 0 0 0', lineHeight: 1.5 }}>
-                Silakan masuk sesuai akun peran Anda untuk mengakses dashboard laboratorium.
+              <p style={{ fontSize: '13px', color: '#64748B', margin: '5px auto 0 auto', lineHeight: 1.5, maxWidth: '340px' }}>
+                Silakan masuk sesuai akun peran Anda untuk mengakses dashboard {branding.institution_name || 'laboratorium'}.
               </p>
 
-              {/* Role Access Pills */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '12px', flexWrap: 'wrap' }}>
+              {/* Role Access Pills (Rata Tengah) */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '12px', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 9px', borderRadius: '6px', backgroundColor: '#EEF2FF', color: '#4338CA', border: '1px solid #C7D2FE' }}>
                   Administrator
                 </span>

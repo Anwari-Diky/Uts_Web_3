@@ -75,11 +75,12 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
   });
   const [submittingPeriod, setSubmittingPeriod] = useState(false);
 
-  // System Settings (Branding Logo, Penandatangan Laporan & Identitas Lab)
+  // System Settings (Branding Logo, Background Login, Penandatangan Laporan & Identitas Lab)
   const [settingsForm, setSettingsForm] = useState({
     app_title: 'SPK Periferal',
     institution_name: 'Ponpes Al Ihsan Baron',
     logo_url: null,
+    login_bg_url: null,
     teknisi_name: 'Diki Anwari',
     teknisi_nip: 'NIP. 19880412 201402 1 002',
     kepala_lab_name: 'Ridwan Abdullah S.Kom',
@@ -89,6 +90,8 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
   });
   const [selectedLogoFile, setSelectedLogoFile] = useState(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState(null);
+  const [selectedLoginBgFile, setSelectedLoginBgFile] = useState(null);
+  const [loginBgPreviewUrl, setLoginBgPreviewUrl] = useState(null);
   const [loadingSettings, setLoadingSettings] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState(null);
@@ -177,6 +180,7 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
           app_title: branding.app_title || 'SPK Periferal',
           institution_name: branding.institution_name || 'Ponpes Al Ihsan Baron',
           logo_url: branding.logo_url || null,
+          login_bg_url: branding.login_bg_url || null,
           teknisi_name: signees.teknisi_name || 'Diki Anwari',
           teknisi_nip: signees.teknisi_nip || 'NIP. 19880412 201402 1 002',
           kepala_lab_name: signees.kepala_lab_name || 'Ridwan Abdullah S.Kom',
@@ -186,6 +190,8 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
         });
         setLogoPreviewUrl(branding.logo_url || null);
         setSelectedLogoFile(null);
+        setLoginBgPreviewUrl(branding.login_bg_url || null);
+        setSelectedLoginBgFile(null);
       }
     } catch (err) {
       console.error('Failed to load settings:', err);
@@ -212,12 +218,31 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
     setSettingsForm((prev) => ({ ...prev, logo_url: null }));
   };
 
+  const handleLoginBgChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Ukuran berkas gambar latar maksimal 5MB.');
+        return;
+      }
+      setSelectedLoginBgFile(file);
+      setLoginBgPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
+  const handleResetLoginBg = () => {
+    setSelectedLoginBgFile(null);
+    setLoginBgPreviewUrl(null);
+    setSettingsForm((prev) => ({ ...prev, login_bg_url: null }));
+  };
+
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     setSavingSettings(true);
     setSettingsMessage(null);
     try {
       let finalLogoUrl = settingsForm.logo_url;
+      let finalLoginBgUrl = settingsForm.login_bg_url;
 
       // Upload logo if new file was chosen
       if (selectedLogoFile) {
@@ -239,10 +264,31 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
         finalLogoUrl = uploadJson.data?.logo_url || null;
       }
 
+      // Upload login background if new file was chosen
+      if (selectedLoginBgFile) {
+        const bgFormData = new FormData();
+        bgFormData.append('login_bg', selectedLoginBgFile);
+
+        const uploadBgRes = await fetch('/api/v1/settings/login-bg', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: bgFormData,
+        });
+
+        if (!uploadBgRes.ok) {
+          const errData = await uploadBgRes.json().catch(() => ({}));
+          throw new Error(errData.error?.message || 'Gagal mengunggah gambar latar login.');
+        }
+
+        const uploadBgJson = await uploadBgRes.json();
+        finalLoginBgUrl = uploadBgJson.data?.login_bg_url || null;
+      }
+
       const brandingPayload = {
         app_title: settingsForm.app_title.trim() || 'SPK Periferal',
         institution_name: settingsForm.institution_name.trim() || 'Ponpes Al Ihsan Baron',
         logo_url: finalLogoUrl,
+        login_bg_url: finalLoginBgUrl,
       };
 
       const signeesPayload = {
@@ -1034,7 +1080,7 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'minmax(260px, 320px) 1fr',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
                     gap: '24px',
                     alignItems: 'start',
                   }}
@@ -1195,6 +1241,74 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
                         Format diperbolehkan: PNG, JPG, atau WEBP transparan (Rasio 1:1 direkomendasikan, maks 5 MB).
                       </p>
                     </div>
+
+                    {/* Unggah Latar Belakang Panel Kiri Halaman Login */}
+                    <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: '14px', marginTop: '4px' }}>
+                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
+                        Gambar Latar Panel Kiri Halaman Login (Opsional)
+                      </label>
+
+                      <div
+                        style={{
+                          position: 'relative',
+                          height: '96px',
+                          borderRadius: '10px',
+                          overflow: 'hidden',
+                          backgroundColor: '#172554',
+                          backgroundImage: loginBgPreviewUrl
+                            ? `linear-gradient(145deg, rgba(11, 20, 55, 0.80), rgba(23, 37, 84, 0.72)), url(${loginBgPreviewUrl})`
+                            : 'linear-gradient(145deg, #0B1437 0%, #172554 55%, #1E3A8A 100%)',
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '12px 16px',
+                          marginBottom: '10px',
+                          border: '1px solid rgba(59, 130, 246, 0.35)',
+                        }}
+                      >
+                        <div style={{ color: '#FFFFFF' }}>
+                          <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
+                            {loginBgPreviewUrl ? 'Pratinjau Latar Halaman Login' : 'Menggunakan Latar Gradasi Default'}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#CBD5E1', marginTop: '2px' }}>
+                            Ditampilkan otomatis di panel informasi kiri halaman login
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={handleLoginBgChange}
+                          style={{
+                            fontSize: '12px',
+                            padding: '6px 10px',
+                            border: '1px solid var(--border-soft)',
+                            borderRadius: 'var(--radius-input)',
+                            backgroundColor: 'var(--base-white)',
+                            flex: 1,
+                            minWidth: '180px',
+                          }}
+                        />
+                        {(loginBgPreviewUrl || settingsForm.login_bg_url) && (
+                          <button
+                            type="button"
+                            onClick={handleResetLoginBg}
+                            className="btn-secondary"
+                            style={{ fontSize: '11.5px', padding: '7px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                          >
+                            <RotateCcw size={12} />
+                            <span>Hapus Latar</span>
+                          </button>
+                        )}
+                      </div>
+                      <p style={{ fontSize: '11px', color: 'var(--text-gray-green)', margin: '4px 0 0 0' }}>
+                        Foto lab komputer atau pesantren format JPG, PNG, atau WEBP (maks 5 MB). Overlay gelap diterapkan otomatis agar teks tetap jelas terbaca.
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1211,7 +1325,7 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
                   Nama dan NIP/jabatan yang tersimpan di sini otomatis tercetak pada lembar pengesahan laporan resmi (Hasil SAW, Rekomendasi Pimpinan, Inventaris, dan Riwayat Perbaikan).
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
                   {/* Bagian Kiri: Teknisi Pemeriksa */}
                   <div
                     style={{
