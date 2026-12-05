@@ -6,17 +6,13 @@ import {
   User,
   AlertCircle,
   ArrowRight,
-  ShieldCheck,
   Eye,
   EyeOff,
-  Smartphone,
-  Download,
-  Share2,
-  Monitor,
   CheckCircle2,
   X,
-  HelpCircle,
-  RefreshCw
+  RefreshCw,
+  Mail,
+  Key
 } from 'lucide-react';
 
 export const LoginView = () => {
@@ -34,11 +30,17 @@ export const LoginView = () => {
   });
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
 
-  // PWA & Mobile Installation state
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isInstallable, setIsInstallable] = useState(false);
-  const [showInstallModal, setShowInstallModal] = useState(false);
-  const [activePlatformTab, setActivePlatformTab] = useState('android');
+  // Forgot Password / Email Reset state
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetStep, setResetStep] = useState(1); // 1: enter email, 2: enter OTP & new password
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetNewPass, setResetNewPass] = useState('');
+  const [resetConfirmPass, setResetConfirmPass] = useState('');
+  const [showResetNewPass, setShowResetNewPass] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState(null);
+  const [resetSuccess, setResetSuccess] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -62,18 +64,8 @@ export const LoginView = () => {
 
     fetchBranding();
 
-    // Listen to beforeinstallprompt event (Chrome, Android, Edge)
-    const handleBeforeInstallPrompt = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setIsInstallable(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
     return () => {
       isMounted = false;
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
   }, []);
 
@@ -89,16 +81,94 @@ export const LoginView = () => {
     setSubmitting(false);
   };
 
-  // Direct 1-click PWA install if browser triggered event
-  const handleTriggerNativeInstall = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setIsInstallable(false);
-        setShowInstallModal(false);
+  const handleOpenResetModal = () => {
+    setResetStep(1);
+    setResetEmail('');
+    setResetOtp('');
+    setResetNewPass('');
+    setResetConfirmPass('');
+    setResetError(null);
+    setResetSuccess(null);
+    setShowResetModal(true);
+  };
+
+  const handleRequestResetCode = async (e) => {
+    e.preventDefault();
+    setResetError(null);
+    setResetSuccess(null);
+
+    const cleanEmail = resetEmail.trim();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setResetError('Masukkan alamat email terdaftar yang valid.');
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const res = await fetch('/api/v1/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error?.message || 'Gagal mengirim kode reset kata sandi.');
       }
-      setDeferredPrompt(null);
+
+      setResetSuccess(json?.data?.message || 'Kode verifikasi telah dikirim ke email Anda.');
+      setResetStep(2);
+    } catch (err) {
+      setResetError(err.message || 'Terjadi kesalahan saat menghubungi server email.');
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleConfirmResetPassword = async (e) => {
+    e.preventDefault();
+    setResetError(null);
+    setResetSuccess(null);
+
+    if (!/^\d{6}$/.test(resetOtp.trim())) {
+      setResetError('Kode verifikasi harus terdiri dari 6 digit angka.');
+      return;
+    }
+    if (!resetNewPass || resetNewPass.length < 6) {
+      setResetError('Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (resetNewPass !== resetConfirmPass) {
+      setResetError('Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const res = await fetch('/api/v1/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: resetEmail.trim(),
+          code: resetOtp.trim(),
+          new_password: resetNewPass,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        const detailMsg = Array.isArray(json?.error?.details) && json.error.details.length > 0
+          ? json.error.details.map((d) => d.message).join('; ')
+          : '';
+        throw new Error(detailMsg || json?.error?.message || 'Gagal mereset kata sandi.');
+      }
+
+      setResetSuccess(json?.data?.message || 'Kata sandi berhasil diperbarui.');
+      setTimeout(() => {
+        setShowResetModal(false);
+      }, 1500);
+    } catch (err) {
+      setResetError(err.message || 'Gagal mereset kata sandi.');
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -298,18 +368,34 @@ export const LoginView = () => {
 
             {/* Input Password with Eye Toggle */}
             <div>
-              <label
-                htmlFor="password"
-                style={{
-                  display: 'block',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                  marginBottom: '5px',
-                }}
-              >
-                Kata Sandi
-              </label>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
+                <label
+                  htmlFor="password"
+                  style={{
+                    display: 'block',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  Kata Sandi
+                </label>
+                <button
+                  type="button"
+                  onClick={handleOpenResetModal}
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: 'var(--electric-blue)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  Lupa kata sandi?
+                </button>
+              </div>
               <div style={{ position: 'relative' }}>
                 <div
                   style={{
@@ -414,70 +500,13 @@ export const LoginView = () => {
               )}
             </button>
           </form>
-
-          {/* INSTALL / DOWNLOAD MOBILE APP BUTTON */}
-          <div style={{ marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
-            <button
-              type="button"
-              onClick={() => setShowInstallModal(true)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: '9px',
-                backgroundColor: 'rgba(59, 130, 246, 0.06)',
-                border: '1px dashed rgba(59, 130, 246, 0.4)',
-                color: 'var(--electric-blue)',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.12)';
-                e.currentTarget.style.borderColor = 'var(--electric-blue)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.06)';
-                e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.4)';
-              }}
-            >
-              <Smartphone size={16} />
-              <span>Install Versi Aplikasi (Mobile / Web App)</span>
-              <Download size={14} style={{ marginLeft: 'auto', opacity: 0.8 }} />
-            </button>
-          </div>
-        </div>
-
-        {/* Security & System Info Footer */}
-        <div
-          style={{
-            marginTop: '18px',
-            textAlign: 'center',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            fontSize: '12px',
-            color: '#64748B',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <ShieldCheck size={14} color="#16A34A" />
-            <span>Koneksi Aman &amp; Terenkripsi (PBKDF2)</span>
-          </div>
-          <span>•</span>
-          <span>v1.0</span>
         </div>
       </div>
 
       {/* ============================================================== */}
-      {/* MODAL: PANDUAN & DOWNLOAD APLIKASI VERSI MOBILE (PWA)           */}
+      {/* MODAL: RESET KATA SANDI VIA EMAIL ASLI                         */}
       {/* ============================================================== */}
-      {showInstallModal && (
+      {showResetModal && (
         <div
           style={{
             position: 'fixed',
@@ -496,14 +525,13 @@ export const LoginView = () => {
             style={{
               backgroundColor: '#ffffff',
               borderRadius: '16px',
-              maxWidth: '460px',
+              maxWidth: '430px',
               width: '100%',
               padding: '24px',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
               position: 'relative',
             }}
           >
-            {/* Modal Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div
@@ -515,215 +543,182 @@ export const LoginView = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    color: 'var(--electric-blue)',
                   }}
                 >
-                  <Smartphone size={20} color="var(--electric-blue)" />
+                  <Key size={19} />
                 </div>
                 <div>
                   <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                    Install Aplikasi SPK Periferal
+                    Reset Kata Sandi
                   </h3>
                   <span style={{ fontSize: '12px', color: '#64748B' }}>
-                    Pasang di HP (Android/iOS) atau Komputer
+                    {resetStep === 1 ? 'Kirim kode verifikasi ke email terdaftar' : 'Masukkan kode OTP dan sandi baru'}
                   </span>
                 </div>
               </div>
               <button
-                onClick={() => setShowInstallModal(false)}
+                type="button"
+                onClick={() => setShowResetModal(false)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}
               >
                 <X size={18} />
               </button>
             </div>
 
-            {/* Direct 1-Click Install Button if supported by Browser */}
-            {isInstallable && deferredPrompt && (
+            {resetError && (
               <div
                 style={{
-                  backgroundColor: 'rgba(59, 130, 246, 0.08)',
-                  border: '1px solid rgba(59, 130, 246, 0.25)',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
-                  marginBottom: '16px',
+                  backgroundColor: '#FEE2E2',
+                  border: '1px solid #FECACA',
+                  color: '#991B1B',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                  marginBottom: '14px',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
+                  alignItems: 'flex-start',
+                  gap: '8px',
                 }}
               >
-                <div>
-                  <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    Dukungan Pasang Langsung Siap!
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>
-                    Browser Anda mendukung instalasi 1-klik ke layar utama.
-                  </div>
-                </div>
-                <button
-                  onClick={handleTriggerNativeInstall}
-                  className="btn-primary"
-                  style={{
-                    padding: '6px 12px',
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    borderRadius: '7px',
-                    whiteSpace: 'nowrap',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                  }}
-                >
-                  <Download size={13} />
-                  Pasang Sekarang
-                </button>
+                <AlertCircle size={15} color="#DC2626" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>{resetError}</span>
               </div>
             )}
 
-            {/* Platform Selector Tabs */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '6px',
-                backgroundColor: '#F1F5F9',
-                padding: '4px',
-                borderRadius: '9px',
-                marginBottom: '16px',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setActivePlatformTab('android')}
+            {resetSuccess && (
+              <div
                 style={{
-                  padding: '6px',
-                  borderRadius: '7px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  border: 'none',
-                  cursor: 'pointer',
-                  backgroundColor: activePlatformTab === 'android' ? '#ffffff' : 'transparent',
-                  color: activePlatformTab === 'android' ? 'var(--electric-blue)' : '#64748B',
-                  boxShadow: activePlatformTab === 'android' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
+                  backgroundColor: '#DCFCE7',
+                  border: '1px solid #BBF7D0',
+                  color: '#166534',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                  marginBottom: '14px',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
                 }}
               >
-                <Smartphone size={13} />
-                Android
-              </button>
-              <button
-                type="button"
-                onClick={() => setActivePlatformTab('ios')}
-                style={{
-                  padding: '6px',
-                  borderRadius: '7px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  border: 'none',
-                  cursor: 'pointer',
-                  backgroundColor: activePlatformTab === 'ios' ? '#ffffff' : 'transparent',
-                  color: activePlatformTab === 'ios' ? 'var(--electric-blue)' : '#64748B',
-                  boxShadow: activePlatformTab === 'ios' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                }}
-              >
-                <Share2 size={13} />
-                iPhone (iOS)
-              </button>
-              <button
-                type="button"
-                onClick={() => setActivePlatformTab('desktop')}
-                style={{
-                  padding: '6px',
-                  borderRadius: '7px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  border: 'none',
-                  cursor: 'pointer',
-                  backgroundColor: activePlatformTab === 'desktop' ? '#ffffff' : 'transparent',
-                  color: activePlatformTab === 'desktop' ? 'var(--electric-blue)' : '#64748B',
-                  boxShadow: activePlatformTab === 'desktop' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                }}
-              >
-                <Monitor size={13} />
-                Komputer
-              </button>
-            </div>
+                <CheckCircle2 size={15} color="#16A34A" style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>{resetSuccess}</span>
+              </div>
+            )}
 
-            {/* Instruction Guides */}
-            <div style={{ backgroundColor: '#F8FAFC', borderRadius: '10px', padding: '14px', border: '1px solid #E2E8F0', fontSize: '12.5px', lineHeight: 1.6 }}>
-              {activePlatformTab === 'android' && (
+            {resetStep === 1 ? (
+              <form onSubmit={handleRequestResetCode} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
-                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <CheckCircle2 size={14} color="#16A34A" />
-                    Cara Pasang di HP Android (Google Chrome):
+                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '5px' }}>
+                    Alamat Email Akun
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', display: 'flex' }}>
+                      <Mail size={16} />
+                    </div>
+                    <input
+                      type="email"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      className="input-field"
+                      placeholder="contoh@gmail.com"
+                      style={{ paddingLeft: '38px' }}
+                      required
+                    />
                   </div>
-                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <li>Buka halaman web ini di browser <strong>Google Chrome</strong> di HP Anda.</li>
-                    <li>Ketuk ikon menu titik tiga (<strong>⋮</strong>) di sudut kanan atas browser.</li>
-                    <li>Pilih menu <strong>"Tambahkan ke Layar Utama"</strong> atau <strong>"Instal Aplikasi"</strong>.</li>
-                    <li>Ikon aplikasi resmi SPK Periferal akan otomatis terpasang di layar utama HP Anda layaknya aplikasi native.</li>
-                  </ol>
+                  <span style={{ display: 'block', fontSize: '11px', color: '#64748B', marginTop: '5px' }}>
+                    Kode verifikasi 6 digit akan dikirim langsung ke kotak masuk email tersebut.
+                  </span>
                 </div>
-              )}
 
-              {activePlatformTab === 'ios' && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                  <button type="button" onClick={() => setShowResetModal(false)} className="btn-secondary">
+                    Batal
+                  </button>
+                  <button type="submit" disabled={resetLoading} className="btn-primary">
+                    {resetLoading ? 'Mengirim...' : 'Kirim Kode ke Email'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleConfirmResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div>
-                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <CheckCircle2 size={14} color="#16A34A" />
-                    Cara Pasang di iPhone / iPad (Safari):
-                  </div>
-                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <li>Buka halaman web ini menggunakan browser resmi <strong>Safari</strong>.</li>
-                    <li>Ketuk tombol <strong>Bagikan / Share</strong> (ikon kotak dengan panah ke atas di bilah bawah).</li>
-                    <li>Gulir menu ke bawah lalu ketuk <strong>"Tambah ke Layar Utama" (Add to Home Screen)</strong>.</li>
-                    <li>Ketuk tombol <strong>"Tambah" (Add)</strong> di pojok kanan atas untuk menyelesaikan.</li>
-                  </ol>
+                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                    Kode Verifikasi (6 Digit)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={resetOtp}
+                    onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ''))}
+                    className="input-field"
+                    placeholder="Masukkan 6 digit kode dari email..."
+                    style={{ letterSpacing: '3px', fontWeight: 700, textAlign: 'center' }}
+                    required
+                  />
                 </div>
-              )}
 
-              {activePlatformTab === 'desktop' && (
                 <div>
-                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <CheckCircle2 size={14} color="#16A34A" />
-                    Cara Pasang di Laptop / Komputer (Chrome &amp; Edge):
+                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                    Kata Sandi Baru
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showResetNewPass ? 'text' : 'password'}
+                      value={resetNewPass}
+                      onChange={(e) => setResetNewPass(e.target.value)}
+                      className="input-field"
+                      placeholder="Minimal 6 karakter..."
+                      style={{ paddingRight: '38px' }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetNewPass(!showResetNewPass)}
+                      style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }}
+                    >
+                      {showResetNewPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
                   </div>
-                  <ol style={{ margin: 0, paddingLeft: '20px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <li>Buka aplikasi di browser <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong>.</li>
-                    <li>Perhatikan ikon <strong>Instal Aplikasi</strong> (ikon monitor dengan panah ke bawah) di sebelah kanan kolom URL / address bar.</li>
-                    <li>Klik ikon tersebut lalu pilih <strong>"Instal"</strong>.</li>
-                    <li>Aplikasi akan terbuka di jendela tersendiri tanpa bilah browser.</li>
-                  </ol>
                 </div>
-              )}
-            </div>
 
-            {/* Benefits Banner */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '14px', fontSize: '11.5px', color: '#64748B' }}>
-              <HelpCircle size={14} color="var(--electric-blue)" style={{ flexShrink: 0 }} />
-              <span>Aplikasi web progresif (PWA) berjalan sangat cepat, hemat kuota, dan tidak memakan kapasitas memori HP.</span>
-            </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                    Konfirmasi Kata Sandi Baru
+                  </label>
+                  <input
+                    type={showResetNewPass ? 'text' : 'password'}
+                    value={resetConfirmPass}
+                    onChange={(e) => setResetConfirmPass(e.target.value)}
+                    className="input-field"
+                    placeholder="Ulangi kata sandi baru..."
+                    required
+                  />
+                </div>
 
-            {/* Close Button */}
-            <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                onClick={() => setShowInstallModal(false)}
-                className="btn-primary"
-                style={{ padding: '8px 18px', fontSize: '12.5px', fontWeight: 600, borderRadius: '8px' }}
-              >
-                Tutup Panduan
-              </button>
-            </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetStep(1);
+                      setResetError(null);
+                      setResetSuccess(null);
+                    }}
+                    style={{ fontSize: '12px', color: 'var(--electric-blue)', fontWeight: 600 }}
+                  >
+                    &larr; Ganti / Kirim Ulang Email
+                  </button>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button type="button" onClick={() => setShowResetModal(false)} className="btn-secondary">
+                      Batal
+                    </button>
+                    <button type="submit" disabled={resetLoading} className="btn-primary">
+                      {resetLoading ? 'Menyimpan...' : 'Simpan Sandi Baru'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
