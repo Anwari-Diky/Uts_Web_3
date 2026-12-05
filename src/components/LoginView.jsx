@@ -12,7 +12,12 @@ import {
   X,
   RefreshCw,
   Mail,
-  Key
+  Key,
+  Monitor,
+  BarChart3,
+  ShieldCheck,
+  MapPin,
+  Sparkles
 } from 'lucide-react';
 
 export const LoginView = () => {
@@ -173,333 +178,495 @@ export const LoginView = () => {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        backgroundColor: '#F8FAFC',
-        backgroundImage: `
-          radial-gradient(circle at 10% 15%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
-          radial-gradient(circle at 90% 85%, rgba(34, 211, 238, 0.08) 0%, transparent 45%),
-          radial-gradient(circle at 50% 50%, rgba(241, 245, 249, 0.5) 0%, transparent 70%)
-        `,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '32px 16px',
-        position: 'relative',
-      }}
-    >
-      <div style={{ width: '100%', maxWidth: '420px', zIndex: 1 }}>
-        {/* Brand / Logo Header */}
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <div
-            style={{
-              width: '64px',
-              height: '64px',
-              margin: '0 auto 14px auto',
-              borderRadius: '18px',
-              backgroundColor: '#0F172A',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 8px 24px rgba(34, 211, 238, 0.2), 0 2px 6px rgba(15, 23, 42, 0.1)',
-              border: '1.5px solid rgba(34, 211, 238, 0.4)',
-              overflow: 'hidden',
-              transition: 'transform 0.2s ease',
-            }}
-          >
-            {branding.logo_url && !logoLoadFailed ? (
-              <img
-                src={branding.logo_url}
-                alt="Logo Sistem"
-                onError={() => setLogoLoadFailed(true)}
+    <div className="login-split-root">
+      {/* ============================================================== */}
+      {/* PANEL KIRI: INFORMASI LABORATORIUM KOMPUTER & SISTEM SPK       */}
+      {/* ============================================================== */}
+      <div className="login-info-panel">
+        {/* Ambient Animated Orbs & Subtle Grid */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '-90px',
+            right: '-70px',
+            width: '320px',
+            height: '320px',
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(34, 211, 238, 0.22) 0%, rgba(34, 211, 238, 0) 70%)',
+            animation: 'floatOrb 9s ease-in-out infinite',
+            pointerEvents: 'none',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '-110px',
+            left: '-80px',
+            width: '360px',
+            height: '360px',
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, rgba(59, 130, 246, 0) 70%)',
+            animation: 'floatOrbReverse 11s ease-in-out infinite',
+            pointerEvents: 'none',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
+            opacity: 0.45,
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Top Identity Header */}
+        <div className="login-info-content">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '26px' }}>
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '15px',
+                backgroundColor: branding.logo_url && !logoLoadFailed ? '#FFFFFF' : 'rgba(15, 23, 42, 0.65)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '1.5px solid rgba(34, 211, 238, 0.5)',
+                boxShadow: '0 8px 24px rgba(34, 211, 238, 0.22)',
+                overflow: 'hidden',
+                flexShrink: 0,
+              }}
+            >
+              {branding.logo_url && !logoLoadFailed ? (
+                <img
+                  src={branding.logo_url}
+                  alt="Logo Lembaga"
+                  onError={() => setLogoLoadFailed(true)}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '5px' }}
+                />
+              ) : (
+                <Server size={28} color="#22D3EE" />
+              )}
+            </div>
+
+            <div>
+              <div
                 style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  padding: '6px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  backgroundColor: 'rgba(34, 211, 238, 0.14)',
+                  border: '1px solid rgba(34, 211, 238, 0.35)',
+                  borderRadius: '20px',
+                  padding: '3px 10px',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: '#67E8F9',
+                  marginBottom: '6px',
                 }}
-              />
-            ) : (
-              <Server size={32} color="var(--accent-cyan)" />
-            )}
+              >
+                <span
+                  className="anim-pulse-dot"
+                  style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22D3EE' }}
+                />
+                Laboratorium Komputer Aktif
+              </div>
+              <div style={{ fontSize: '14px', fontWeight: 600, color: '#E2E8F0' }}>
+                {branding.institution_name || 'Ponpes Al Ihsan Baron'}
+              </div>
+            </div>
           </div>
 
           <h1
             style={{
-              fontSize: '22px',
+              fontSize: 'clamp(22px, 2.5vw, 30px)',
               fontWeight: 800,
-              color: 'var(--text-primary)',
-              letterSpacing: '-0.025em',
-              margin: 0,
+              lineHeight: 1.25,
+              letterSpacing: '-0.02em',
+              margin: '0 0 12px 0',
+              color: '#FFFFFF',
             }}
           >
-            {branding.app_title || 'SPK Periferal'}
+            {branding.app_title || 'SPK Periferal'}{' '}
+            <span style={{ color: '#22D3EE' }}>Lab Komputer</span>
           </h1>
 
-          <div
+          <p
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: 'rgba(59, 130, 246, 0.08)',
-              border: '1px solid rgba(59, 130, 246, 0.2)',
-              borderRadius: '20px',
-              padding: '3px 10px',
-              marginTop: '6px',
-              fontSize: '11.5px',
-              fontWeight: 600,
-              color: 'var(--electric-blue)',
+              fontSize: '14px',
+              lineHeight: 1.65,
+              color: '#CBD5E1',
+              maxWidth: '520px',
+              margin: '0 0 28px 0',
             }}
           >
-            <span
-              className="anim-pulse-dot"
-              style={{
-                width: '6px',
-                height: '6px',
-                borderRadius: '50%',
-                backgroundColor: 'var(--accent-cyan)',
-              }}
-            />
-            {branding.institution_name || 'Ponpes Al Ihsan Baron'}
-          </div>
-        </div>
+            Platform terpadu pengelolaan inventaris periferal, dokumentasi inspeksi teknisi, serta penentuan kelayakan perbaikan dan upgrade berbasis metode{' '}
+            <strong style={{ color: '#FFFFFF' }}>Simple Additive Weighting (SAW)</strong>.
+          </p>
 
-        {/* Login Card */}
-        <div
-          className="anim-fade-in"
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '28px 26px',
-            border: '1px solid rgba(226, 232, 240, 0.85)',
-            boxShadow: '0 20px 35px -10px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04)',
-          }}
-        >
-          <div style={{ marginBottom: '18px' }}>
-            <h2 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-              Masuk ke Sistem
-            </h2>
-            <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', marginTop: '3px', margin: 0 }}>
-              Silakan masukkan kredensial akun Anda untuk mengakses sistem.
-            </p>
-          </div>
-
-          {authError && (
-            <div
-              style={{
-                backgroundColor: '#FEE2E2',
-                border: '1px solid #FECACA',
-                borderRadius: '8px',
-                padding: '10px 14px',
-                marginBottom: '16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <AlertCircle size={15} color="#DC2626" style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: '12.5px', color: '#991B1B', lineHeight: 1.4 }}>
-                {authError}
-              </span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-            {/* Input Username */}
-            <div>
-              <label
-                htmlFor="username"
+          {/* 3 Interactive Feature Cards */}
+          <div className="login-info-features" style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '520px' }}>
+            <div className="login-feature-card">
+              <div
                 style={{
-                  display: 'block',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                  marginBottom: '5px',
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  backgroundColor: 'rgba(34, 211, 238, 0.16)',
+                  color: '#22D3EE',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
                 }}
               >
-                Nama Pengguna / Email
-              </label>
-              <div style={{ position: 'relative' }}>
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#64748B',
-                    pointerEvents: 'none',
-                    display: 'flex',
-                  }}
-                >
-                  <User size={16} />
+                <Monitor size={19} />
+              </div>
+              <div>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF' }}>
+                  Inventaris &amp; Kondisi Fisik Periferal
                 </div>
-                <input
-                  id="username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Masukkan username atau email..."
-                  autoComplete="username"
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px 10px 38px',
-                    borderRadius: '9px',
-                    border: '1px solid var(--border-color)',
-                    fontSize: '13.5px',
-                    backgroundColor: '#FFFFFF',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onFocus={(e) => {
-                    e.target.style.borderColor = 'var(--electric-blue)';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.15)';
-                  }}
-                  onBlur={(e) => {
-                    e.target.style.borderColor = 'var(--border-color)';
-                    e.target.style.boxShadow = 'none';
-                  }}
-                />
+                <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '2px', lineHeight: 1.45 }}>
+                  Pantau kesiapan keyboard, mouse, monitor, dan printer di Lab Utama, Lab Tambahan, serta Ruang Administrasi.
+                </div>
               </div>
             </div>
 
-            {/* Input Password with Eye Toggle */}
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
+            <div className="login-feature-card">
+              <div
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  backgroundColor: 'rgba(59, 130, 246, 0.25)',
+                  color: '#93C5FD',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <BarChart3 size={19} />
+              </div>
+              <div>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF' }}>
+                  Pemeringkatan Prioritas Metode SAW
+                </div>
+                <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '2px', lineHeight: 1.45 }}>
+                  Evaluasi objektif berdasarkan 7 kriteria terukur (kerusakan, usia, frekuensi, biaya, dampak, suku cadang, kelayakan).
+                </div>
+              </div>
+            </div>
+
+            <div className="login-feature-card">
+              <div
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                  color: '#6EE7B7',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <ShieldCheck size={19} />
+              </div>
+              <div>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF' }}>
+                  Keputusan Pimpinan &amp; Laporan Resmi
+                </div>
+                <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '2px', lineHeight: 1.45 }}>
+                  Alur kerja kolaboratif Admin, Teknisi, dan Pimpinan lengkap dengan jejak audit dan cetak laporan bertanda tangan.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Lab Address Footer */}
+        <div
+          className="login-info-content"
+          style={{
+            marginTop: '28px',
+            paddingTop: '16px',
+            borderTop: '1px solid rgba(255, 255, 255, 0.14)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px',
+            fontSize: '12px',
+            color: '#94A3B8',
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <MapPin size={14} color="#22D3EE" />
+            Jl. Ponpes Baron Rt.03 Rw.13 Cilendek Barat, Kota Bogor
+          </span>
+          <span>Unit IT &amp; Lab Komputer</span>
+        </div>
+      </div>
+
+      {/* ============================================================== */}
+      {/* PANEL KANAN: AKSES LOGIN SISTEM                                */}
+      {/* ============================================================== */}
+      <div className="login-form-panel">
+        <div className="login-form-card">
+          {/* Top Gradient Accent Bar */}
+          <div style={{ height: '5px', background: 'linear-gradient(90deg, #172554 0%, #3B82F6 55%, #22D3EE 100%)' }} />
+
+          <div style={{ padding: '32px 30px 30px 30px' }}>
+            {/* Form Header */}
+            <div style={{ marginBottom: '22px' }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  color: 'var(--electric-blue)',
+                  backgroundColor: '#EFF6FF',
+                  border: '1px solid #BFDBFE',
+                  padding: '4px 10px',
+                  borderRadius: '20px',
+                  marginBottom: '10px',
+                }}
+              >
+                <Sparkles size={13} />
+                <span>Portal Akses Pengguna</span>
+              </div>
+              <h2 style={{ fontSize: '21px', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+                Masuk ke Sistem
+              </h2>
+              <p style={{ fontSize: '13px', color: '#64748B', margin: '5px 0 0 0', lineHeight: 1.5 }}>
+                Silakan masuk sesuai akun peran Anda untuk mengakses dashboard laboratorium.
+              </p>
+
+              {/* Role Access Pills */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '12px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 9px', borderRadius: '6px', backgroundColor: '#EEF2FF', color: '#4338CA', border: '1px solid #C7D2FE' }}>
+                  Administrator
+                </span>
+                <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 9px', borderRadius: '6px', backgroundColor: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }}>
+                  Teknisi Lab
+                </span>
+                <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 9px', borderRadius: '6px', backgroundColor: '#F5F3FF', color: '#6D28D9', border: '1px solid #DDD6FE' }}>
+                  Pimpinan
+                </span>
+              </div>
+            </div>
+
+            {authError && (
+              <div
+                className="anim-fade-in"
+                style={{
+                  backgroundColor: '#FEE2E2',
+                  border: '1px solid #FECACA',
+                  borderRadius: '10px',
+                  padding: '10px 14px',
+                  marginBottom: '16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <AlertCircle size={16} color="#DC2626" style={{ flexShrink: 0 }} />
+                <span style={{ fontSize: '12.5px', color: '#991B1B', lineHeight: 1.4, fontWeight: 500 }}>
+                  {authError}
+                </span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Input Username */}
+              <div>
                 <label
-                  htmlFor="password"
+                  htmlFor="username"
                   style={{
                     display: 'block',
                     fontSize: '12.5px',
                     fontWeight: 600,
                     color: 'var(--text-primary)',
+                    marginBottom: '6px',
                   }}
                 >
-                  Kata Sandi
+                  Nama Pengguna / Email
                 </label>
-                <button
-                  type="button"
-                  onClick={handleOpenResetModal}
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: 'var(--electric-blue)',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 0,
-                  }}
-                >
-                  Lupa kata sandi?
-                </button>
-              </div>
-              <div style={{ position: 'relative' }}>
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#64748B',
-                    pointerEvents: 'none',
-                    display: 'flex',
-                  }}
-                >
-                  <Lock size={16} />
+                <div style={{ position: 'relative' }}>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: '13px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      color: '#64748B',
+                      pointerEvents: 'none',
+                      display: 'flex',
+                    }}
+                  >
+                    <User size={16} />
+                  </div>
+                  <input
+                    id="username"
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Masukkan username atau email..."
+                    autoComplete="username"
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '10.5px 14px 10.5px 40px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-color)',
+                      fontSize: '13.5px',
+                      backgroundColor: '#F8FAFC',
+                      color: 'var(--text-primary)',
+                      outline: 'none',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onFocus={(e) => {
+                      e.target.style.backgroundColor = '#FFFFFF';
+                      e.target.style.borderColor = 'var(--electric-blue)';
+                      e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.16)';
+                    }}
+                    onBlur={(e) => {
+                      e.target.style.backgroundColor = '#F8FAFC';
+                      e.target.style.borderColor = 'var(--border-color)';
+                      e.target.style.boxShadow = 'none';
+                    }}
+                  />
                 </div>
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan kata sandi..."
-                  autoComplete="current-password"
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '10px 42px 10px 38px',
-                    borderRadius: '9px',
-                    border: '1px solid var(--border-color)',
-                    fontSize: '13.5px',
-                    backgroundColor: '#FFFFFF',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onFocus={(e) => {
-                    e.target.style.borderColor = 'var(--electric-blue)';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.15)';
-                  }}
-                  onBlur={(e) => {
-                    e.target.style.borderColor = 'var(--border-color)';
-                    e.target.style.boxShadow = 'none';
-                  }}
-                />
-
-                {/* Eye toggle button */}
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  title={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  style={{
-                    position: 'absolute',
-                    right: '10px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: '#64748B',
-                    padding: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '6px',
-                    transition: 'color 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--electric-blue)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = '#64748B')}
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
               </div>
-            </div>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-primary"
-              style={{
-                width: '100%',
-                padding: '11px',
-                fontSize: '13.5px',
-                fontWeight: 600,
-                borderRadius: '9px',
-                marginTop: '4px',
-                boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-              }}
-            >
-              {submitting ? (
-                <>
-                  <RefreshCw size={15} className="anim-spin" />
-                  <span>Memverifikasi...</span>
-                </>
-              ) : (
-                <>
-                  <span>Masuk ke Sistem</span>
-                  <ArrowRight size={15} />
-                </>
-              )}
-            </button>
-          </form>
+              {/* Input Password with Eye Toggle & Forgot Link */}
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                  <label
+                    htmlFor="password"
+                    style={{
+                      display: 'block',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    Kata Sandi
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleOpenResetModal}
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: 'var(--electric-blue)',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Lupa kata sandi?
+                  </button>
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: '13px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      color: '#64748B',
+                      pointerEvents: 'none',
+                      display: 'flex',
+                    }}
+                  >
+                    <Lock size={16} />
+                  </div>
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Masukkan kata sandi..."
+                    autoComplete="current-password"
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '10.5px 42px 10.5px 40px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-color)',
+                      fontSize: '13.5px',
+                      backgroundColor: '#F8FAFC',
+                      color: 'var(--text-primary)',
+                      outline: 'none',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onFocus={(e) => {
+                      e.target.style.backgroundColor = '#FFFFFF';
+                      e.target.style.borderColor = 'var(--electric-blue)';
+                      e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.16)';
+                    }}
+                    onBlur={(e) => {
+                      e.target.style.backgroundColor = '#F8FAFC';
+                      e.target.style.borderColor = 'var(--border-color)';
+                      e.target.style.boxShadow = 'none';
+                    }}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    title={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: '#64748B',
+                      padding: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: '6px',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--electric-blue)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.color = '#64748B')}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Animated Submit Button */}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="login-submit-btn"
+              >
+                {submitting ? (
+                  <>
+                    <RefreshCw size={16} className="anim-spin" />
+                    <span>Memverifikasi Akun...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Masuk ke Sistem</span>
+                    <ArrowRight size={16} />
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
 
