@@ -518,7 +518,7 @@ export const LoginView = () => {
                 <span>Portal Akses Pengguna</span>
               </div>
               <h2 style={{ fontSize: '21px', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-                Masuk ke Sistem
+                Login Sistem
               </h2>
               <p style={{ fontSize: '13px', color: '#64748B', margin: '5px auto 0 auto', lineHeight: 1.5, maxWidth: '340px' }}>
                 Silakan masuk sesuai akun peran Anda untuk mengakses dashboard {branding.institution_name || 'laboratorium'}.

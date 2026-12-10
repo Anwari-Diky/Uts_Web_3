@@ -1038,20 +1038,22 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
 
       {/* Tab 4: Pengaturan Sistem & Pejabat Penandatangan Laporan */}
       {activeTab === 'system-settings' && (
-        <div style={{ maxWidth: '880px' }}>
+        <div style={{ width: '100%' }}>
           {settingsMessage && (
             <div
+              className="anim-fade-in"
               style={{
                 backgroundColor: settingsMessage.type === 'success' ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
                 color: settingsMessage.type === 'success' ? 'var(--status-success)' : 'var(--status-danger)',
                 border: `1px solid ${settingsMessage.type === 'success' ? 'var(--status-success-border)' : 'var(--status-danger-border)'}`,
-                borderRadius: 'var(--radius-input)',
+                borderRadius: '10px',
                 padding: '12px 16px',
                 fontSize: '13px',
+                fontWeight: 500,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                marginBottom: '20px',
+                marginBottom: '18px',
               }}
             >
               {settingsMessage.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
@@ -1060,468 +1062,447 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
           )}
 
           {loadingSettings ? (
-            <div className="card" style={{ padding: '36px', textAlign: 'center', color: 'var(--text-gray-green)' }}>
+            <div className="card" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>
               Memuat pengaturan sistem...
             </div>
           ) : (
-            <form onSubmit={handleSaveSettings}>
-              {/* Card 0: Identitas Branding & Logo Aplikasi */}
-              <div className="card" style={{ padding: '24px', marginBottom: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                  <ImageIcon size={20} color="var(--brand-forest)" />
-                  <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Branding &amp; Logo Aplikasi (Bilah Navigasi Sidebar)
-                  </h3>
-                </div>
-                <p style={{ fontSize: '13px', color: 'var(--text-gray-green)', marginBottom: '20px' }}>
-                  Sesuaikan logo institusi, judul aplikasi, dan subjudul lembaga yang tampil di sudut kiri atas sistem.
-                </p>
-
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-                    gap: '24px',
-                    alignItems: 'start',
-                  }}
-                >
-                  {/* Visual Preview Box matching exactly the Sidebar Header */}
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
-                      Pratinjau Tampilan Header Sidebar:
-                    </label>
+            <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {/* Full-Width Responsive 2-Column Layout */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))',
+                  gap: '20px',
+                  alignItems: 'start',
+                }}
+              >
+                {/* KOLOM KIRI: Branding, Logo Aplikasi & Latar Halaman Login */}
+                <div className="card anim-fade-in" style={{ padding: '22px 24px', borderRadius: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
                     <div
                       style={{
-                        backgroundColor: 'var(--primary-navy)',
-                        padding: '18px 16px',
-                        borderRadius: '10px',
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '9px',
+                        backgroundColor: 'var(--electric-blue-light)',
+                        color: 'var(--electric-blue)',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '12px',
-                        boxShadow: 'var(--shadow-sm)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        justifyContent: 'center',
+                        flexShrink: 0,
                       }}
                     >
-                      <div
-                        style={{
-                          width: '40px',
-                          height: '40px',
-                          borderRadius: '8px',
-                          backgroundColor: logoPreviewUrl ? '#FFFFFF' : 'rgba(255, 255, 255, 0.16)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                          overflow: 'hidden',
-                          padding: logoPreviewUrl ? '3px' : 0,
-                          border: '1px solid rgba(255, 255, 255, 0.25)',
-                        }}
-                      >
-                        {logoPreviewUrl ? (
-                          <img
-                            src={logoPreviewUrl}
-                            alt="Logo Pratinjau"
-                            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                          />
-                        ) : (
-                          <Server size={22} color="var(--base-white)" />
-                        )}
-                      </div>
-                      <div style={{ overflow: 'hidden' }}>
-                        <div
-                          style={{
-                            fontSize: '15px',
-                            fontWeight: 700,
-                            color: '#FFFFFF',
-                            lineHeight: 1.2,
-                            whiteSpace: 'nowrap',
-                            textOverflow: 'ellipsis',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {settingsForm.app_title || 'SPK Periferal'}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '11px',
-                            color: 'var(--surface-sage)',
-                            opacity: 0.9,
-                            marginTop: '2px',
-                            whiteSpace: 'nowrap',
-                            textOverflow: 'ellipsis',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {settingsForm.institution_name || 'Ponpes Al Ihsan Baron'}
-                        </div>
-                      </div>
+                      <ImageIcon size={18} />
                     </div>
-
-                    <div style={{ marginTop: '10px', display: 'flex', gap: '8px' }}>
-                      {(logoPreviewUrl || settingsForm.logo_url) && (
-                        <button
-                          type="button"
-                          onClick={handleResetLogo}
-                          className="btn-secondary"
-                          style={{ fontSize: '11.5px', padding: '5px 10px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                        >
-                          <RotateCcw size={12} />
-                          <span>Gunakan Ikon Default (Server)</span>
-                        </button>
-                      )}
+                    <div>
+                      <h3 style={{ fontSize: '15.5px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                        Branding, Logo &amp; Latar Login
+                      </h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
+                        Identitas visual untuk sidebar, header, dan halaman login sistem.
+                      </p>
                     </div>
                   </div>
 
-                  {/* Form Inputs for Branding */}
+                  {/* 2 Pratinjau Visual Berdampingan (Sidebar & Latar Login) */}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
+                      gap: '12px',
+                      margin: '16px 0 18px 0',
+                    }}
+                  >
+                    {/* Preview 1: Sidebar Header */}
+                    <div
+                      style={{
+                        backgroundColor: '#F8FAFC',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '10px',
+                        padding: '10px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                      }}
+                    >
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                        Pratinjau Logo &amp; Sidebar
+                      </span>
+                      <div
+                        style={{
+                          backgroundColor: 'var(--primary-navy)',
+                          padding: '14px 12px',
+                          borderRadius: '8px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          minHeight: '68px',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: '38px',
+                            height: '38px',
+                            borderRadius: '8px',
+                            backgroundColor: logoPreviewUrl ? '#FFFFFF' : 'rgba(255, 255, 255, 0.16)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            overflow: 'hidden',
+                            padding: logoPreviewUrl ? '3px' : 0,
+                            border: '1px solid rgba(255, 255, 255, 0.25)',
+                          }}
+                        >
+                          {logoPreviewUrl ? (
+                            <img src={logoPreviewUrl} alt="Logo Pratinjau" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                          ) : (
+                            <Server size={20} color="#FFFFFF" />
+                          )}
+                        </div>
+                        <div style={{ overflow: 'hidden' }}>
+                          <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#FFFFFF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {settingsForm.app_title || 'SPK Periferal'}
+                          </div>
+                          <div style={{ fontSize: '10.5px', color: '#CBD5E1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {settingsForm.institution_name || 'Ponpes Al Ihsan Baron'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Preview 2: Login Background */}
+                    <div
+                      style={{
+                        backgroundColor: '#F8FAFC',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '10px',
+                        padding: '10px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                      }}
+                    >
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
+                        Pratinjau Latar Login
+                      </span>
+                      <div
+                        style={{
+                          minHeight: '68px',
+                          borderRadius: '8px',
+                          backgroundColor: '#172554',
+                          backgroundImage: loginBgPreviewUrl
+                            ? `linear-gradient(145deg, rgba(11, 20, 55, 0.78), rgba(23, 37, 84, 0.72)), url(${loginBgPreviewUrl})`
+                            : 'linear-gradient(145deg, #0B1437 0%, #172554 55%, #1E3A8A 100%)',
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                          padding: '12px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#FFFFFF' }}>
+                          {loginBgPreviewUrl ? 'Foto Latar Kustom Aktif' : 'Gradasi Navy Default'}
+                        </div>
+                        <div style={{ fontSize: '10.5px', color: '#CBD5E1', marginTop: '2px' }}>
+                          Panel kiri halaman login
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Form Inputs Branding */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                        Nama / Judul Aplikasi *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={settingsForm.app_title}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, app_title: e.target.value })}
-                        placeholder="Contoh: SPK Periferal"
-                        style={{
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: 'var(--radius-input)',
-                          border: '1px solid var(--border-soft)',
-                          fontSize: '13px',
-                          backgroundColor: 'var(--base-white)',
-                          color: 'var(--text-primary)',
-                        }}
-                      />
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '12px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '5px' }}>
+                          Nama / Judul Aplikasi *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          className="input-field"
+                          value={settingsForm.app_title}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, app_title: e.target.value })}
+                          placeholder="Contoh: SPK Periferal"
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '5px' }}>
+                          Nama Lembaga / Subjudul *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          className="input-field"
+                          value={settingsForm.institution_name}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, institution_name: e.target.value })}
+                          placeholder="Contoh: Ponpes Al Ihsan Baron"
+                        />
+                      </div>
                     </div>
 
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                        Nama Lembaga / Subjudul *
+                    {/* Upload Logo */}
+                    <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px' }}>
+                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '5px' }}>
+                        Unggah Logo Aplikasi (PNG / JPG / WEBP, maks 5 MB)
                       </label>
-                      <input
-                        type="text"
-                        required
-                        value={settingsForm.institution_name}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, institution_name: e.target.value })}
-                        placeholder="Contoh: Ponpes Al Ihsan Baron"
-                        style={{
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: 'var(--radius-input)',
-                          border: '1px solid var(--border-soft)',
-                          fontSize: '13px',
-                          backgroundColor: 'var(--base-white)',
-                          color: 'var(--text-primary)',
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                        Unggah Berkas Logo Baru
-                      </label>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp"
                           onChange={handleLogoChange}
-                          style={{
-                            fontSize: '12px',
-                            padding: '6px 10px',
-                            border: '1px solid var(--border-soft)',
-                            borderRadius: 'var(--radius-input)',
-                            backgroundColor: 'var(--base-white)',
-                            flex: 1,
-                          }}
+                          className="input-field"
+                          style={{ padding: '6px 10px', fontSize: '12px', flex: 1, minWidth: '180px' }}
                         />
+                        {(logoPreviewUrl || settingsForm.logo_url) && (
+                          <button
+                            type="button"
+                            onClick={handleResetLogo}
+                            className="btn-secondary"
+                            style={{ fontSize: '12px', padding: '7px 12px', whiteSpace: 'nowrap' }}
+                          >
+                            <RotateCcw size={13} />
+                            <span>Reset Logo</span>
+                          </button>
+                        )}
                       </div>
-                      <p style={{ fontSize: '11px', color: 'var(--text-gray-green)', margin: '4px 0 0 0' }}>
-                        Format diperbolehkan: PNG, JPG, atau WEBP transparan (Rasio 1:1 direkomendasikan, maks 5 MB).
-                      </p>
                     </div>
 
-                    {/* Unggah Latar Belakang Panel Kiri Halaman Login */}
-                    <div style={{ borderTop: '1px solid var(--border-soft)', paddingTop: '14px', marginTop: '4px' }}>
-                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
-                        Gambar Latar Panel Kiri Halaman Login (Opsional)
+                    {/* Upload Login Background */}
+                    <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px' }}>
+                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '5px' }}>
+                        Gambar Latar Panel Kiri Halaman Login (Opsional, maks 5 MB)
                       </label>
-
-                      <div
-                        style={{
-                          position: 'relative',
-                          height: '96px',
-                          borderRadius: '10px',
-                          overflow: 'hidden',
-                          backgroundColor: '#172554',
-                          backgroundImage: loginBgPreviewUrl
-                            ? `linear-gradient(145deg, rgba(11, 20, 55, 0.80), rgba(23, 37, 84, 0.72)), url(${loginBgPreviewUrl})`
-                            : 'linear-gradient(145deg, #0B1437 0%, #172554 55%, #1E3A8A 100%)',
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '12px 16px',
-                          marginBottom: '10px',
-                          border: '1px solid rgba(59, 130, 246, 0.35)',
-                        }}
-                      >
-                        <div style={{ color: '#FFFFFF' }}>
-                          <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
-                            {loginBgPreviewUrl ? 'Pratinjau Latar Halaman Login' : 'Menggunakan Latar Gradasi Default'}
-                          </div>
-                          <div style={{ fontSize: '11px', color: '#CBD5E1', marginTop: '2px' }}>
-                            Ditampilkan otomatis di panel informasi kiri halaman login
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp"
                           onChange={handleLoginBgChange}
-                          style={{
-                            fontSize: '12px',
-                            padding: '6px 10px',
-                            border: '1px solid var(--border-soft)',
-                            borderRadius: 'var(--radius-input)',
-                            backgroundColor: 'var(--base-white)',
-                            flex: 1,
-                            minWidth: '180px',
-                          }}
+                          className="input-field"
+                          style={{ padding: '6px 10px', fontSize: '12px', flex: 1, minWidth: '180px' }}
                         />
                         {(loginBgPreviewUrl || settingsForm.login_bg_url) && (
                           <button
                             type="button"
                             onClick={handleResetLoginBg}
                             className="btn-secondary"
-                            style={{ fontSize: '11.5px', padding: '7px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                            style={{ fontSize: '12px', padding: '7px 12px', whiteSpace: 'nowrap' }}
                           >
-                            <RotateCcw size={12} />
+                            <RotateCcw size={13} />
                             <span>Hapus Latar</span>
                           </button>
                         )}
                       </div>
-                      <p style={{ fontSize: '11px', color: 'var(--text-gray-green)', margin: '4px 0 0 0' }}>
-                        Foto lab komputer atau pesantren format JPG, PNG, atau WEBP (maks 5 MB). Overlay gelap diterapkan otomatis agar teks tetap jelas terbaca.
+                      <p style={{ fontSize: '11px', color: '#64748B', margin: '4px 0 0 0' }}>
+                        Overlay navy transparan diterapkan otomatis agar teks pada halaman login tetap jelas terbaca.
                       </p>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Card 1: Pejabat Penandatangan Laporan Resmi */}
-              <div className="card" style={{ padding: '24px', marginBottom: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                  <UserCheck size={20} color="var(--brand-forest)" />
-                  <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Pejabat Penandatangan Dokumen Resmi (Lembar Pengesahan)
-                  </h3>
-                </div>
-                <p style={{ fontSize: '13px', color: 'var(--text-gray-green)', marginBottom: '20px' }}>
-                  Nama dan NIP/jabatan yang tersimpan di sini otomatis tercetak pada lembar pengesahan laporan resmi (Hasil SAW, Rekomendasi Pimpinan, Inventaris, dan Riwayat Perbaikan).
-                </p>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
-                  {/* Bagian Kiri: Teknisi Pemeriksa */}
-                  <div
-                    style={{
-                      backgroundColor: 'var(--canvas-soft)',
-                      padding: '18px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border-soft)',
-                    }}
-                  >
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--brand-forest)', textTransform: 'uppercase', marginBottom: '14px' }}>
-                      1. Teknisi Laboratorium (Verifikator)
+                {/* KOLOM KANAN: Identitas Lab + Pejabat Penandatangan Dokumen */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                  {/* Card 2: Identitas Lembaga & Laboratorium */}
+                  <div className="card anim-fade-in" style={{ padding: '22px 24px', borderRadius: '14px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                      <div
+                        style={{
+                          width: '34px',
+                          height: '34px',
+                          borderRadius: '9px',
+                          backgroundColor: '#ECFDF5',
+                          color: '#059669',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Building size={18} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontSize: '15.5px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                          Identitas Lembaga &amp; Laboratorium
+                        </h3>
+                        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
+                          Nama unit lab dan kota penetapan tanggal pada berkas resmi.
+                        </p>
+                      </div>
                     </div>
 
-                    <div style={{ marginBottom: '12px' }}>
-                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                        Nama Lengkap Teknisi *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={settingsForm.teknisi_name}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, teknisi_name: e.target.value })}
-                        placeholder="Contoh: Diki Anwari"
-                        style={{
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: 'var(--radius-input)',
-                          border: '1px solid var(--border-soft)',
-                          fontSize: '13px',
-                          backgroundColor: 'var(--base-white)',
-                          color: 'var(--text-primary)',
-                        }}
-                      />
-                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '12px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '5px' }}>
+                          Nama Laboratorium *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          className="input-field"
+                          value={settingsForm.lab_name}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, lab_name: e.target.value })}
+                        />
+                      </div>
 
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                        NIP / Nomor Identitas Teknisi
-                      </label>
-                      <input
-                        type="text"
-                        value={settingsForm.teknisi_nip}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, teknisi_nip: e.target.value })}
-                        placeholder="Contoh: NIP. 19880412 201402 1 002"
-                        style={{
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: 'var(--radius-input)',
-                          border: '1px solid var(--border-soft)',
-                          fontSize: '13px',
-                          backgroundColor: 'var(--base-white)',
-                          color: 'var(--text-primary)',
-                        }}
-                      />
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '5px' }}>
+                          Kota Lokasi Dokumen *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          className="input-field"
+                          value={settingsForm.lab_location}
+                          onChange={(e) => setSettingsForm({ ...settingsForm, lab_location: e.target.value })}
+                          placeholder="Contoh: Bogor"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  {/* Bagian Kanan: Kepala Laboratorium */}
-                  <div
-                    style={{
-                      backgroundColor: 'var(--canvas-soft)',
-                      padding: '18px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border-soft)',
-                    }}
-                  >
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--brand-forest)', textTransform: 'uppercase', marginBottom: '14px' }}>
-                      2. Kepala Laboratorium Komputer (Penyetuju)
-                    </div>
-
-                    <div style={{ marginBottom: '12px' }}>
-                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                        Nama Lengkap Kepala Lab *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={settingsForm.kepala_lab_name}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, kepala_lab_name: e.target.value })}
-                        placeholder="Contoh: Ridwan Abdullah S.Kom"
+                  {/* Card 3: Pejabat Penandatangan Dokumen Resmi */}
+                  <div className="card anim-fade-in" style={{ padding: '22px 24px', borderRadius: '14px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+                      <div
                         style={{
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: 'var(--radius-input)',
-                          border: '1px solid var(--border-soft)',
-                          fontSize: '13px',
-                          backgroundColor: 'var(--base-white)',
-                          color: 'var(--text-primary)',
+                          width: '34px',
+                          height: '34px',
+                          borderRadius: '9px',
+                          backgroundColor: '#F5F3FF',
+                          color: '#7C3AED',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
                         }}
-                      />
+                      >
+                        <UserCheck size={18} />
+                      </div>
+                      <div>
+                        <h3 style={{ fontSize: '15.5px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                          Pejabat Penandatangan Laporan Resmi
+                        </h3>
+                        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
+                          Referensi NIP/jabatan &amp; nama cadangan bila akun peran belum tersedia.
+                        </p>
+                      </div>
                     </div>
 
-                    <div>
-                      <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                        Jabatan / Gelar Satuan Kerja
-                      </label>
-                      <input
-                        type="text"
-                        value={settingsForm.kepala_lab_title}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, kepala_lab_title: e.target.value })}
-                        placeholder="Contoh: Kepala Unit IT & Lab Komputer"
-                        style={{
-                          width: '100%',
-                          padding: '8px 12px',
-                          borderRadius: 'var(--radius-input)',
-                          border: '1px solid var(--border-soft)',
-                          fontSize: '13px',
-                          backgroundColor: 'var(--base-white)',
-                          color: 'var(--text-primary)',
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 2: Identitas Lembaga & Laboratorium */}
-              <div className="card" style={{ padding: '24px', marginBottom: '24px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                  <Building size={20} color="var(--brand-forest)" />
-                  <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Identitas Lembaga &amp; Laboratorium
-                  </h3>
-                </div>
-                <p style={{ fontSize: '13px', color: 'var(--text-gray-green)', marginBottom: '16px' }}>
-                  Nama unit laboratorium dan kota penetapan penandatanganan berkas resmi.
-                </p>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '16px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                      Nama Laboratorium
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={settingsForm.lab_name}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, lab_name: e.target.value })}
+                    <div
                       style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        borderRadius: 'var(--radius-input)',
-                        border: '1px solid var(--border-soft)',
-                        fontSize: '13px',
-                        backgroundColor: 'var(--base-white)',
-                        color: 'var(--text-primary)',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
+                        gap: '14px',
+                        marginTop: '14px',
                       }}
-                    />
-                  </div>
+                    >
+                      {/* Teknisi */}
+                      <div style={{ backgroundColor: '#F8FAFC', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--electric-blue)', textTransform: 'uppercase', marginBottom: '10px' }}>
+                          1. Teknisi Lab (Verifikator)
+                        </div>
+                        <div style={{ marginBottom: '10px' }}>
+                          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                            Nama Lengkap Teknisi *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            className="input-field"
+                            value={settingsForm.teknisi_name}
+                            onChange={(e) => setSettingsForm({ ...settingsForm, teknisi_name: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                            NIP / Nomor Identitas
+                          </label>
+                          <input
+                            type="text"
+                            className="input-field"
+                            value={settingsForm.teknisi_nip}
+                            onChange={(e) => setSettingsForm({ ...settingsForm, teknisi_nip: e.target.value })}
+                          />
+                        </div>
+                      </div>
 
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                      Kota Lokasi Dokumen
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={settingsForm.lab_location}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, lab_location: e.target.value })}
-                      placeholder="Contoh: Bogor"
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px',
-                        borderRadius: 'var(--radius-input)',
-                        border: '1px solid var(--border-soft)',
-                        fontSize: '13px',
-                        backgroundColor: 'var(--base-white)',
-                        color: 'var(--text-primary)',
-                      }}
-                    />
+                      {/* Kepala Lab / Pimpinan */}
+                      <div style={{ backgroundColor: '#F8FAFC', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#7C3AED', textTransform: 'uppercase', marginBottom: '10px' }}>
+                          2. Kepala Lab (Penyetuju)
+                        </div>
+                        <div style={{ marginBottom: '10px' }}>
+                          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                            Nama Lengkap Kepala Lab *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            className="input-field"
+                            value={settingsForm.kepala_lab_name}
+                            onChange={(e) => setSettingsForm({ ...settingsForm, kepala_lab_name: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                            Jabatan / Satuan Kerja
+                          </label>
+                          <input
+                            type="text"
+                            className="input-field"
+                            value={settingsForm.kepala_lab_title}
+                            onChange={(e) => setSettingsForm({ ...settingsForm, kepala_lab_title: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Bar Full-Width */}
               {isAdmin && (
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                  <button
-                    type="button"
-                    onClick={fetchSettings}
-                    className="btn-secondary"
-                    disabled={savingSettings}
-                    style={{ padding: '9px 18px', fontSize: '13px' }}
-                  >
-                    <RotateCcw size={14} />
-                    <span>Batal / Muat Ulang</span>
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingSettings}
-                    className="btn-primary"
-                    style={{ padding: '9px 22px', fontSize: '13px' }}
-                  >
-                    <Save size={15} />
-                    <span>{savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan Pejabat & Sistem'}</span>
-                  </button>
+                <div
+                  className="card"
+                  style={{
+                    padding: '14px 20px',
+                    borderRadius: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                  }}
+                >
+                  <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                    Perubahan logo, judul, dan latar login langsung diterapkan ke seluruh sistem setelah disimpan.
+                  </span>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={fetchSettings}
+                      className="btn-secondary"
+                      disabled={savingSettings}
+                      style={{ padding: '9px 16px', fontSize: '13px' }}
+                    >
+                      <RotateCcw size={14} />
+                      <span>Batal / Muat Ulang</span>
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingSettings}
+                      className="btn-primary"
+                      style={{ padding: '9px 22px', fontSize: '13px', fontWeight: 600 }}
+                    >
+                      <Save size={15} />
+                      <span>{savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan Sistem'}</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </form>
