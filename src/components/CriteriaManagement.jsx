@@ -552,54 +552,91 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
       {/* Tab 1: Kriteria & Bobot */}
       {activeTab === 'criteria' && (
         <div>
-          {/* Total Weight Status Banner */}
+          {/* Total Weight Status Banner + Visual Composition Bar */}
           <div
+            className="card anim-fade-in"
             style={{
               backgroundColor: isValidTotal ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
               border: `1px solid ${isValidTotal ? 'var(--status-success-border)' : 'var(--status-danger-border)'}`,
-              borderRadius: 'var(--radius-input)',
-              padding: '14px 20px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '12px',
+              borderRadius: '12px',
+              padding: '16px 20px',
               marginBottom: '20px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              {isValidTotal ? (
-                <CheckCircle2 size={20} color="var(--status-success)" />
-              ) : (
-                <AlertTriangle size={20} color="var(--status-danger)" />
-              )}
-              <div>
-                <strong style={{ fontSize: '14px', color: isValidTotal ? 'var(--status-success)' : 'var(--status-danger)' }}>
-                  Total Bobot: {(totalWeight * 100).toFixed(0)}% ({totalWeight.toFixed(5)}) —{' '}
-                  {isValidTotal ? 'Valid (Sesuai Aturan SAW)' : 'Tidak Valid (Harus Tepat 1,00)'}
-                </strong>
-                <p style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '2px' }}>
-                  Perhitungan SAW hanya dapat diproses jika total bobot bernilai tepat 100% (1,00).
-                </p>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {isValidTotal ? (
+                  <CheckCircle2 size={22} color="var(--status-success)" style={{ flexShrink: 0 }} />
+                ) : (
+                  <AlertTriangle size={22} color="var(--status-danger)" style={{ flexShrink: 0 }} />
+                )}
+                <div>
+                  <strong style={{ fontSize: '15px', color: isValidTotal ? 'var(--status-success)' : 'var(--status-danger)' }}>
+                    Total Bobot Aktif: {Math.round(totalWeight * 1000) / 10}% ({totalWeight.toFixed(2).replace('.', ',')}) —{' '}
+                    {isValidTotal ? 'Valid (Siap Hitung SAW)' : 'Belum Valid (Harus Tepat 100% / 1,00)'}
+                  </strong>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-primary)', margin: '2px 0 0 0' }}>
+                    Setiap bobot menunjukkan persentase pengaruh kriteria terhadap nilai akhir SAW. Total seluruh kriteria wajib tepat <strong>100% (1,00)</strong>.
+                  </p>
+                </div>
               </div>
+
+              {isAdmin && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button onClick={handleResetToSot} className="btn-secondary" style={{ padding: '7px 14px', fontSize: '12.5px' }}>
+                    <RotateCcw size={14} />
+                    Reset Standar SOT
+                  </button>
+                </div>
+              )}
             </div>
 
-            {isAdmin && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button onClick={handleResetToSot} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '12px' }}>
-                  <RotateCcw size={13} />
-                  Reset Standar SOT
-                </button>
+            {/* Visual Proportion Summary Pills */}
+            {criteria.length > 0 && (
+              <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(15, 23, 42, 0.08)', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {criteria.map((c) => {
+                  const pct = Math.round((c.weight || 0) * 1000) / 10;
+                  return (
+                    <span
+                      key={c.id}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '3px 9px',
+                        borderRadius: '6px',
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        backgroundColor: '#FFFFFF',
+                        color: 'var(--text-primary)',
+                        border: '1px solid var(--border-color)',
+                      }}
+                    >
+                      <span style={{ color: 'var(--electric-blue)', fontWeight: 800 }}>{c.criterion_key}</span>
+                      <span>{pct}%</span>
+                      <span style={{ color: '#64748B', fontWeight: 500 }}>({Number(c.weight).toFixed(2).replace('.', ',')})</span>
+                    </span>
+                  );
+                })}
               </div>
             )}
           </div>
 
           {weightsMessage && (
             <div
+              className="anim-fade-in"
               style={{
-                backgroundColor: weightsMessage.type === 'success' ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
-                border: `1px solid ${weightsMessage.type === 'success' ? 'var(--status-success-border)' : 'var(--status-danger-border)'}`,
-                color: weightsMessage.type === 'success' ? 'var(--status-success)' : 'var(--status-danger)',
+                backgroundColor: weightsMessage.type === 'success' ? 'var(--status-success-bg)' : weightsMessage.type === 'info' ? 'var(--status-info-bg)' : 'var(--status-danger-bg)',
+                border: `1px solid ${weightsMessage.type === 'success' ? 'var(--status-success-border)' : weightsMessage.type === 'info' ? 'var(--status-info-border)' : 'var(--status-danger-border)'}`,
+                color: weightsMessage.type === 'success' ? 'var(--status-success)' : weightsMessage.type === 'info' ? 'var(--status-info)' : 'var(--status-danger)',
                 borderRadius: 'var(--radius-input)',
                 padding: '10px 14px',
                 fontSize: '13px',
@@ -611,90 +648,142 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
           )}
 
           {/* Criteria Table */}
-          <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: '24px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-              <thead>
-                <tr style={{ backgroundColor: 'var(--surface-sage)', borderBottom: '1px solid var(--border-soft)' }}>
-                  <th style={{ padding: '12px 16px', fontWeight: 600 }}>Kode</th>
-                  <th style={{ padding: '12px 16px', fontWeight: 600 }}>Nama Kriteria</th>
-                  <th style={{ padding: '12px 16px', fontWeight: 600 }}>Tipe Atribut</th>
-                  <th style={{ padding: '12px 16px', fontWeight: 600 }}>Tipe Input</th>
-                  <th style={{ padding: '12px 16px', fontWeight: 600, textAlign: 'center' }}>Bobot Tersimpan</th>
-                  {isAdmin && (
-                    <th style={{ padding: '12px 16px', fontWeight: 600, textAlign: 'right' }}>
-                      Ubah Bobot (Editor)
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {criteria.map((c) => (
-                  <tr key={c.id} style={{ borderBottom: '1px solid var(--border-soft)' }}>
-                    <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontWeight: 700, color: 'var(--brand-forest)' }}>
-                      {c.criterion_key}
-                    </td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <strong style={{ color: 'var(--text-primary)' }}>{c.name}</strong>
-                      <p style={{ fontSize: '12px', color: 'var(--text-gray-green)', marginTop: '2px' }}>
-                        {c.description}
-                      </p>
-                    </td>
-                    <td style={{ padding: '12px 16px' }}>
-                      {c.attribute_type === 'benefit' ? (
-                        <span className="badge badge-success">Benefit</span>
-                      ) : (
-                        <span className="badge badge-warning">Cost</span>
-                      )}
-                    </td>
-                    <td style={{ padding: '12px 16px', color: 'var(--text-gray-green)' }}>
-                      {c.input_type === 'scale_1_5' ? 'Skala Skor (1–5)' : 'Nominal Rupiah (IDR)'}
-                    </td>
-                    <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                      <span
-                        style={{
-                          backgroundColor: 'var(--surface-sage)',
-                          padding: '4px 10px',
-                          borderRadius: '6px',
-                          fontWeight: 700,
-                          color: 'var(--brand-forest)',
-                        }}
-                      >
-                        {(c.weight * 100).toFixed(0)}% ({c.weight.toFixed(2)})
-                      </span>
-                    </td>
+          <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: '20px', borderRadius: '14px' }}>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', minWidth: '760px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid var(--border-color)' }}>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '74px' }}>Kode</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)' }}>Nama &amp; Fungsi Kriteria</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '195px' }}>Tipe Atribut</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '155px' }}>Format Nilai</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '175px' }}>Bobot Aktif</th>
                     {isAdmin && (
-                      <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="1"
-                          value={weightsEditState[c.id] ?? c.weight}
-                          onChange={(e) => handleWeightChange(c.id, e.target.value)}
-                          style={{
-                            width: '90px',
-                            padding: '6px 8px',
-                            textAlign: 'right',
-                            borderRadius: 'var(--radius-input)',
-                            border: '1px solid var(--border-soft)',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                          }}
-                        />
-                      </td>
+                      <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', textAlign: 'right', width: '185px' }}>
+                        Ubah Bobot (0,00–1,00)
+                      </th>
                     )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {criteria.map((c) => {
+                    const savedPct = Math.round((Number(c.weight) || 0) * 1000) / 10;
+                    const editVal = weightsEditState[c.id] ?? c.weight;
+                    const editPct = Math.round((parseFloat(editVal) || 0) * 1000) / 10;
+
+                    return (
+                      <tr key={c.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                        <td style={{ padding: '14px 16px' }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              padding: '4px 10px',
+                              borderRadius: '7px',
+                              backgroundColor: '#EFF6FF',
+                              border: '1px solid #BFDBFE',
+                              fontFamily: 'monospace',
+                              fontWeight: 800,
+                              fontSize: '13px',
+                              color: 'var(--primary-navy)',
+                            }}
+                          >
+                            {c.criterion_key}
+                          </span>
+                        </td>
+                        <td style={{ padding: '14px 16px' }}>
+                          <strong style={{ color: 'var(--text-primary)', fontSize: '13.5px' }}>{c.name}</strong>
+                          <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '3px 0 0 0', lineHeight: 1.4 }}>
+                            {c.description}
+                          </p>
+                        </td>
+                        <td style={{ padding: '14px 16px' }}>
+                          {c.attribute_type === 'benefit' ? (
+                            <div>
+                              <span className="badge badge-success">Benefit</span>
+                              <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
+                                Nilai tinggi = lebih prioritas
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <span className="badge badge-warning">Cost</span>
+                              <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
+                                Biaya rendah = lebih prioritas
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: '14px 16px', color: 'var(--text-secondary)', fontSize: '12.5px' }}>
+                          {c.input_type === 'scale_1_5' ? 'Skor 1 – 5' : 'Nominal Rupiah (Rp)'}
+                        </td>
+                        <td style={{ padding: '14px 16px' }}>
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '5px' }}>
+                            <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--primary-navy)' }}>
+                              {savedPct}%
+                            </span>
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>
+                              (desimal {Number(c.weight).toFixed(2).replace('.', ',')})
+                            </span>
+                          </div>
+                          <div style={{ width: '100%', height: '6px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
+                            <div
+                              style={{
+                                width: `${Math.min(100, savedPct * 2.5)}%`,
+                                height: '100%',
+                                backgroundColor: c.attribute_type === 'cost' ? 'var(--status-warning)' : 'var(--electric-blue)',
+                                borderRadius: '4px',
+                                transition: 'width 0.35s ease',
+                              }}
+                            />
+                          </div>
+                        </td>
+                        {isAdmin && (
+                          <td style={{ padding: '14px 16px', textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-end' }}>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="1"
+                                value={editVal}
+                                onChange={(e) => handleWeightChange(c.id, e.target.value)}
+                                className="input-field"
+                                style={{
+                                  width: '82px',
+                                  padding: '6px 8px',
+                                  textAlign: 'right',
+                                  fontSize: '13px',
+                                  fontWeight: 700,
+                                }}
+                              />
+                              <span
+                                style={{
+                                  minWidth: '46px',
+                                  textAlign: 'right',
+                                  fontSize: '12px',
+                                  fontWeight: 700,
+                                  color: 'var(--electric-blue)',
+                                }}
+                              >
+                                = {editPct}%
+                              </span>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
             {/* Admin Live Weight Editor Footer */}
             {isAdmin && (
               <div
                 style={{
                   padding: '16px 20px',
-                  backgroundColor: 'var(--canvas-soft)',
-                  borderTop: '1px solid var(--border-soft)',
+                  backgroundColor: '#F8FAFC',
+                  borderTop: '1px solid var(--border-color)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -702,23 +791,25 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
                   gap: '12px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '13px', color: 'var(--text-gray-green)' }}>Total Bobot Editor:</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>Total Bobot Editor:</span>
                   <strong
                     style={{
-                      fontSize: '14px',
+                      fontSize: '15px',
                       color: isEditSumValid ? 'var(--status-success)' : 'var(--status-danger)',
                     }}
                   >
-                    {(computedEditSum * 100).toFixed(1)}% ({computedEditSum.toFixed(4)})
+                    {Math.round(computedEditSum * 1000) / 10}% ({computedEditSum.toFixed(2).replace('.', ',')})
                   </strong>
                   {isEditSumValid ? (
-                    <span className="badge badge-success" style={{ fontSize: '11px' }}>
-                      Tepat 1,00
+                    <span className="badge badge-success" style={{ fontSize: '11.5px' }}>
+                      Tepat 100% (1,00)
                     </span>
                   ) : (
-                    <span className="badge badge-danger" style={{ fontSize: '11px' }}>
-                      Selisih: {((computedEditSum - 1.0) * 100).toFixed(1)}%
+                    <span className="badge badge-danger" style={{ fontSize: '11.5px' }}>
+                      {computedEditSum < 1
+                        ? `Kurang ${Math.round((1 - computedEditSum) * 1000) / 10}% (${(1 - computedEditSum).toFixed(2).replace('.', ',')})`
+                        : `Lebih ${Math.round((computedEditSum - 1) * 1000) / 10}% (${(computedEditSum - 1).toFixed(2).replace('.', ',')})`}
                     </span>
                   )}
                 </div>
@@ -737,24 +828,52 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
             )}
           </div>
 
-          {/* SOT Weight Notes Card */}
+          {/* Panduan Membaca Angka Bobot & Atribut SAW */}
           <div
+            className="card"
             style={{
-              backgroundColor: 'var(--base-white)',
-              border: '1px solid var(--border-soft)',
-              borderRadius: 'var(--radius-card)',
               padding: '18px 22px',
               fontSize: '13px',
-              color: 'var(--text-gray-green)',
+              color: 'var(--text-secondary)',
+              borderRadius: '14px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-              <Info size={16} color="var(--brand-forest)" />
-              <strong style={{ color: 'var(--brand-forest)' }}>Penetapan Bobot Kriteria:</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+              <Info size={16} color="var(--electric-blue)" />
+              <strong style={{ color: 'var(--text-primary)', fontSize: '14px' }}>Cara Membaca Angka Bobot &amp; Atribut SAW</strong>
             </div>
-            <p style={{ lineHeight: 1.5, margin: 0 }}>
-              Bobot seluruh kriteria dapat dikonfigurasi secara mandiri oleh Admin selama total akhirnya bernilai tepat 1,00.
-            </p>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+                gap: '12px',
+              }}
+            >
+              <div style={{ backgroundColor: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 700, color: 'var(--primary-navy)', marginBottom: '4px', fontSize: '12.5px' }}>
+                  1. Konversi Desimal ke Persen
+                </div>
+                <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5 }}>
+                  Bobot <strong>0,25</strong> berarti kriteria menyumbang <strong>25%</strong> terhadap skor akhir SAW. Jumlah seluruh bobot (C1–C7) harus tepat <strong>1,00 (100%)</strong>.
+                </p>
+              </div>
+              <div style={{ backgroundColor: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 700, color: 'var(--status-success)', marginBottom: '4px', fontSize: '12.5px' }}>
+                  2. Atribut Benefit (C1, C2, C3, C5, C6, C7)
+                </div>
+                <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5 }}>
+                  Semakin besar skor penilaian (1–5), semakin tinggi nilai normalisasi dan semakin tinggi prioritas penanganannya.
+                </p>
+              </div>
+              <div style={{ backgroundColor: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 700, color: 'var(--status-warning)', marginBottom: '4px', fontSize: '12.5px' }}>
+                  3. Atribut Cost (C4 — Estimasi Biaya)
+                </div>
+                <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5 }}>
+                  Semakin kecil estimasi biaya perbaikan (Rupiah), semakin tinggi nilai normalisasinya. Biaya Rp 0 otomatis bernilai normalisasi <strong>1,00</strong>.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       )}
