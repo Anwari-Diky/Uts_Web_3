@@ -476,10 +476,10 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
         <>
           <div style={{ marginBottom: '20px' }}>
             <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Konfigurasi Model SAW &amp; Panduan Penilaian
+              Kriteria &amp; Bobot SAW
             </h2>
-            <p style={{ fontSize: '13px', color: 'var(--text-gray-green)', marginTop: '2px' }}>
-              Manajemen kriteria Simple Additive Weighting (SAW), kontrol total bobot 1,00, rubrik operasional, dan periode penilaian.
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+              Atur bobot kriteria (total 100%), skala nilai, dan periode penilaian.
             </p>
           </div>
 
@@ -580,11 +580,11 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
                 )}
                 <div>
                   <strong style={{ fontSize: '15px', color: isValidTotal ? 'var(--status-success)' : 'var(--status-danger)' }}>
-                    Total Bobot Aktif: {Math.round(totalWeight * 1000) / 10}% ({totalWeight.toFixed(2).replace('.', ',')}) —{' '}
-                    {isValidTotal ? 'Valid (Siap Hitung SAW)' : 'Belum Valid (Harus Tepat 100% / 1,00)'}
+                    Total Bobot: {Math.round(totalWeight * 1000) / 10}% ({totalWeight.toFixed(2).replace('.', ',')}) •{' '}
+                    {isValidTotal ? 'Valid' : 'Harus 100%'}
                   </strong>
-                  <p style={{ fontSize: '12.5px', color: 'var(--text-primary)', margin: '2px 0 0 0' }}>
-                    Setiap bobot menunjukkan persentase pengaruh kriteria terhadap nilai akhir SAW. Total seluruh kriteria wajib tepat <strong>100% (1,00)</strong>.
+                  <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
+                    Total bobot semua kriteria wajib tepat <strong>100% (1,00)</strong>.
                   </p>
                 </div>
               </div>
@@ -654,13 +654,13 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
                 <thead>
                   <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid var(--border-color)' }}>
                     <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '74px' }}>Kode</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)' }}>Nama &amp; Fungsi Kriteria</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '195px' }}>Tipe Atribut</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '155px' }}>Format Nilai</th>
-                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '175px' }}>Bobot Aktif</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)' }}>Kriteria</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '175px' }}>Atribut</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '130px' }}>Input</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', width: '150px' }}>Bobot</th>
                     {isAdmin && (
-                      <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', textAlign: 'right', width: '185px' }}>
-                        Ubah Bobot (0,00–1,00)
+                      <th style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--text-primary)', textAlign: 'right', width: '165px' }}>
+                        Edit Bobot
                       </th>
                     )}
                   </tr>
@@ -701,20 +701,20 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
                             <div>
                               <span className="badge badge-success">Benefit</span>
                               <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
-                                Nilai tinggi = lebih prioritas
+                                Makin tinggi = prioritas
                               </div>
                             </div>
                           ) : (
                             <div>
                               <span className="badge badge-warning">Cost</span>
                               <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>
-                                Biaya rendah = lebih prioritas
+                                Makin murah = prioritas
                               </div>
                             </div>
                           )}
                         </td>
                         <td style={{ padding: '14px 16px', color: 'var(--text-secondary)', fontSize: '12.5px' }}>
-                          {c.input_type === 'scale_1_5' ? 'Skor 1 – 5' : 'Nominal Rupiah (Rp)'}
+                          {c.input_type === 'scale_1_5' ? 'Skor 1–5' : 'Rupiah (Rp)'}
                         </td>
                         <td style={{ padding: '14px 16px' }}>
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '5px' }}>
@@ -722,7 +722,7 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
                               {savedPct}%
                             </span>
                             <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748B' }}>
-                              (desimal {Number(c.weight).toFixed(2).replace('.', ',')})
+                              ({Number(c.weight).toFixed(2).replace('.', ',')})
                             </span>
                           </div>
                           <div style={{ width: '100%', height: '6px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
@@ -828,51 +828,37 @@ export const CriteriaManagement = ({ defaultTab = 'criteria' }) => {
             )}
           </div>
 
-          {/* Panduan Membaca Angka Bobot & Atribut SAW */}
+          {/* Panduan Singkat SAW */}
           <div
-            className="card"
             style={{
-              padding: '18px 22px',
-              fontSize: '13px',
-              color: 'var(--text-secondary)',
-              borderRadius: '14px',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+              gap: '12px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-              <Info size={16} color="var(--electric-blue)" />
-              <strong style={{ color: 'var(--text-primary)', fontSize: '14px' }}>Cara Membaca Angka Bobot &amp; Atribut SAW</strong>
+            <div className="card" style={{ padding: '14px 16px', borderRadius: '12px' }}>
+              <div style={{ fontWeight: 700, color: 'var(--primary-navy)', marginBottom: '3px', fontSize: '12.5px' }}>
+                Bobot (Desimal = Persen)
+              </div>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                <strong>0,25 = 25%</strong> pengaruh skor. Total wajib tepat <strong>1,00 (100%)</strong>.
+              </p>
             </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
-                gap: '12px',
-              }}
-            >
-              <div style={{ backgroundColor: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontWeight: 700, color: 'var(--primary-navy)', marginBottom: '4px', fontSize: '12.5px' }}>
-                  1. Konversi Desimal ke Persen
-                </div>
-                <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5 }}>
-                  Bobot <strong>0,25</strong> berarti kriteria menyumbang <strong>25%</strong> terhadap skor akhir SAW. Jumlah seluruh bobot (C1–C7) harus tepat <strong>1,00 (100%)</strong>.
-                </p>
+            <div className="card" style={{ padding: '14px 16px', borderRadius: '12px' }}>
+              <div style={{ fontWeight: 700, color: 'var(--status-success)', marginBottom: '3px', fontSize: '12.5px' }}>
+                Benefit (C1–C3, C5–C7)
               </div>
-              <div style={{ backgroundColor: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontWeight: 700, color: 'var(--status-success)', marginBottom: '4px', fontSize: '12.5px' }}>
-                  2. Atribut Benefit (C1, C2, C3, C5, C6, C7)
-                </div>
-                <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5 }}>
-                  Semakin besar skor penilaian (1–5), semakin tinggi nilai normalisasi dan semakin tinggi prioritas penanganannya.
-                </p>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                Skor lebih besar → prioritas penanganan lebih tinggi.
+              </p>
+            </div>
+            <div className="card" style={{ padding: '14px 16px', borderRadius: '12px' }}>
+              <div style={{ fontWeight: 700, color: 'var(--status-warning)', marginBottom: '3px', fontSize: '12.5px' }}>
+                Cost (C4 — Biaya)
               </div>
-              <div style={{ backgroundColor: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontWeight: 700, color: 'var(--status-warning)', marginBottom: '4px', fontSize: '12.5px' }}>
-                  3. Atribut Cost (C4 — Estimasi Biaya)
-                </div>
-                <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5 }}>
-                  Semakin kecil estimasi biaya perbaikan (Rupiah), semakin tinggi nilai normalisasinya. Biaya Rp 0 otomatis bernilai normalisasi <strong>1,00</strong>.
-                </p>
-              </div>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                Biaya lebih rendah → nilai lebih tinggi (Rp 0 = <strong>1,00</strong>).
+              </p>
             </div>
           </div>
         </div>
