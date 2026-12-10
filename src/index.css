@@ -234,6 +234,19 @@ button:focus-visible {
   gap: 12px;
 }
 
+.assessment-split-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .assessment-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 480px) {
   .chart-columns-grid {
     gap: 6px !important;

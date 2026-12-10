@@ -434,26 +434,41 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <ClipboardList size={22} color="var(--brand-forest)" />
-            <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Penilaian &amp; Perhitungan SAW
-            </h2>
+            <div
+              style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '9px',
+                backgroundColor: 'var(--electric-blue-light)',
+                color: 'var(--electric-blue)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ClipboardList size={18} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                Penilaian Perangkat
+              </h2>
+              <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
+                Input skor kriteria (C1–C7) dan cek hasil peringkat SAW.
+              </p>
+            </div>
           </div>
-          <p style={{ fontSize: '13px', color: 'var(--text-gray-green)', marginTop: '4px' }}>
-            Penilaian kondisi perangkat dan kalkulasi peringkat kelayakan metode SAW.
-          </p>
         </div>
 
         {/* Period Selector */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-            Periode Penilaian:
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <label style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+            Periode:
           </label>
           <select
             value={selectedPeriodId}
             onChange={(e) => setSelectedPeriodId(e.target.value)}
-            className="input-select"
-            style={{ minWidth: '220px', padding: '7px 12px', fontSize: '13px' }}
+            className="input-field"
+            style={{ width: 'auto', minWidth: '210px', padding: '7px 12px', fontSize: '13px' }}
           >
             {periods.map((p) => (
               <option key={p.id} value={p.id}>
@@ -468,8 +483,9 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
       <div
         style={{
           display: 'flex',
-          borderBottom: '2px solid var(--border-soft)',
-          gap: '8px',
+          borderBottom: '1px solid var(--border-color)',
+          gap: '6px',
+          overflowX: 'auto',
         }}
       >
         <button
@@ -478,19 +494,19 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
-            padding: '10px 18px',
-            fontSize: '14px',
+            padding: '10px 16px',
+            fontSize: '13.5px',
             fontWeight: 600,
             border: 'none',
-            borderBottom: activeTab === 'assessments' ? '3px solid var(--electric-blue)' : '3px solid transparent',
+            borderBottom: activeTab === 'assessments' ? '2.5px solid var(--electric-blue)' : '2.5px solid transparent',
             backgroundColor: 'transparent',
-            color: activeTab === 'assessments' ? 'var(--electric-blue)' : 'var(--text-gray-green)',
+            color: activeTab === 'assessments' ? 'var(--electric-blue)' : 'var(--text-secondary)',
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap',
           }}
         >
-          <ClipboardList size={16} />
-          <span>Form Penilaian Perangkat</span>
+          <ClipboardList size={15} />
+          <span>Form Penilaian</span>
           <span
             style={{
               fontSize: '11px',
@@ -500,7 +516,7 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
               color: 'var(--electric-blue)',
             }}
           >
-            {enrichedDevices.filter((d) => d.statusKey !== 'unassessed').length} / {devices.length}
+            {enrichedDevices.filter((d) => d.statusKey !== 'unassessed').length}/{devices.length}
           </span>
         </button>
 
@@ -510,19 +526,19 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
-            padding: '10px 18px',
-            fontSize: '14px',
+            padding: '10px 16px',
+            fontSize: '13.5px',
             fontWeight: 600,
             border: 'none',
-            borderBottom: activeTab === 'saw-results' ? '3px solid var(--electric-blue)' : '3px solid transparent',
+            borderBottom: activeTab === 'saw-results' ? '2.5px solid var(--electric-blue)' : '2.5px solid transparent',
             backgroundColor: 'transparent',
-            color: activeTab === 'saw-results' ? 'var(--electric-blue)' : 'var(--text-gray-green)',
+            color: activeTab === 'saw-results' ? 'var(--electric-blue)' : 'var(--text-secondary)',
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap',
           }}
         >
-          <BarChart3 size={16} />
-          <span>Hasil & Peringkat SAW</span>
+          <BarChart3 size={15} />
+          <span>Hasil SAW</span>
           {sawRuns.length > 0 && (
             <span
               style={{
@@ -544,19 +560,19 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '8px',
-            padding: '10px 18px',
-            fontSize: '14px',
+            padding: '10px 16px',
+            fontSize: '13.5px',
             fontWeight: 600,
             border: 'none',
-            borderBottom: activeTab === 'matrices' ? '3px solid var(--electric-blue)' : '3px solid transparent',
+            borderBottom: activeTab === 'matrices' ? '2.5px solid var(--electric-blue)' : '2.5px solid transparent',
             backgroundColor: 'transparent',
-            color: activeTab === 'matrices' ? 'var(--electric-blue)' : 'var(--text-gray-green)',
+            color: activeTab === 'matrices' ? 'var(--electric-blue)' : 'var(--text-secondary)',
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap',
           }}
         >
-          <TableIcon size={16} />
-          <span>Matriks Keputusan (X & R)</span>
+          <TableIcon size={15} />
+          <span>Matriks (X &amp; R)</span>
         </button>
       </div>
 
@@ -564,55 +580,55 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
       {/* TAB 1: FORM PENILAIAN PERANGKAT (Teknisi & Admin)                         */}
       {/* ========================================================================= */}
       {activeTab === 'assessments' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '20px', alignItems: 'start' }}>
+        <div className="assessment-split-grid">
           {/* Left Column: Device Selector List */}
-          <div className="card" style={{ padding: '16px' }}>
+          <div className="card" style={{ padding: '16px', borderRadius: '14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                Daftar Perangkat Lab
+              <h3 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                Daftar Perangkat
               </h3>
-              <span style={{ fontSize: '12px', color: 'var(--text-gray-green)' }}>
-                {filteredDevices.length} Perangkat
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                {filteredDevices.length} Unit
               </span>
             </div>
 
             {/* Search and Filter */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '14px' }}>
               <div style={{ position: 'relative' }}>
-                <Search size={14} style={{ position: 'absolute', left: '10px', top: '10px', color: 'var(--text-gray-green)' }} />
+                <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
                 <input
                   type="text"
                   placeholder="Cari kode atau nama..."
                   value={searchDeviceQuery}
                   onChange={(e) => setSearchDeviceQuery(e.target.value)}
-                  className="input-text"
-                  style={{ paddingLeft: '32px', fontSize: '12px', width: '100%' }}
+                  className="input-field"
+                  style={{ paddingLeft: '34px', paddingTop: '7px', paddingBottom: '7px', fontSize: '12.5px' }}
                 />
               </div>
 
               <select
                 value={assessmentFilterStatus}
                 onChange={(e) => setAssessmentFilterStatus(e.target.value)}
-                className="input-select"
-                style={{ fontSize: '12px', padding: '6px 10px' }}
+                className="input-field"
+                style={{ fontSize: '12.5px', padding: '7px 10px' }}
               >
-                <option value="all">Semua Status Penilaian</option>
+                <option value="all">Semua Status</option>
                 <option value="unassessed">Belum Dinilai</option>
                 <option value="draft">Draft</option>
-                <option value="submitted">Siap SAW (Submitted)</option>
-                <option value="assessed">Selesai Dihitung</option>
+                <option value="submitted">Siap SAW</option>
+                <option value="assessed">Selesai</option>
               </select>
             </div>
 
             {/* Device Item List */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '620px', overflowY: 'auto' }}>
               {loadingAssessments ? (
-                <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-gray-green)', fontSize: '13px' }}>
-                  Memuat daftar perangkat...
+                <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-secondary)', fontSize: '13px' }}>
+                  Memuat perangkat...
                 </div>
               ) : filteredDevices.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-gray-green)', fontSize: '13px' }}>
-                  Tidak ada perangkat yang sesuai filter.
+                <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-secondary)', fontSize: '13px' }}>
+                  Perangkat tidak ditemukan.
                 </div>
               ) : (
                 filteredDevices.map((dev) => {
@@ -623,15 +639,15 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                       onClick={() => handleSelectDevice(dev)}
                       style={{
                         padding: '12px',
-                        borderRadius: 'var(--radius-input)',
-                        border: isSelected ? '2px solid var(--brand-forest)' : '1px solid var(--border-soft)',
-                        backgroundColor: isSelected ? 'var(--surface-sage)' : 'var(--base-white)',
+                        borderRadius: '10px',
+                        border: isSelected ? '2px solid var(--electric-blue)' : '1px solid var(--border-color)',
+                        backgroundColor: isSelected ? '#EFF6FF' : '#FFFFFF',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--brand-forest)' }}>
+                        <span style={{ fontSize: '12.5px', fontWeight: 800, color: isSelected ? 'var(--electric-blue)' : 'var(--primary-navy)', fontFamily: 'monospace' }}>
                           {dev.code}
                         </span>
                         <span className={`badge ${dev.badgeClass}`} style={{ fontSize: '10px' }}>
@@ -643,10 +659,10 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                         {dev.name}
                       </div>
 
-                      <div style={{ fontSize: '11px', color: 'var(--text-gray-green)', display: 'flex', gap: '8px' }}>
-                        <span>{dev.category_name || 'Kategori Umum'}</span>
+                      <div style={{ fontSize: '11px', color: '#64748B', display: 'flex', gap: '6px' }}>
+                        <span>{dev.category_name || 'Umum'}</span>
                         <span>•</span>
-                        <span>{dev.location_name || 'Lab Komputer'}</span>
+                        <span>{dev.location_name || 'Lab'}</span>
                       </div>
                     </div>
                   );
@@ -656,15 +672,15 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
           </div>
 
           {/* Right Column: Assessment Form for Selected Device */}
-          <div className="card" style={{ padding: '24px' }}>
+          <div className="card" style={{ padding: '22px 24px', borderRadius: '14px' }}>
             {!selectedDevice ? (
-              <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-gray-green)' }}>
-                <ClipboardList size={40} color="var(--brand-forest)" style={{ opacity: 0.4, marginBottom: '12px' }} />
-                <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  Pilih Perangkat di Panel Kiri
+              <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
+                <ClipboardList size={38} color="var(--electric-blue)" style={{ opacity: 0.45, marginBottom: '10px' }} />
+                <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                  Pilih Perangkat
                 </h3>
-                <p style={{ fontSize: '13px', maxWidth: '400px', margin: '6px auto 0 auto' }}>
-                  Klik salah satu perangkat di sebelah kiri untuk mengisi atau memperbarui 7 kriteria penilaian teknisi.
+                <p style={{ fontSize: '13px', maxWidth: '340px', margin: '6px auto 0 auto' }}>
+                  Klik perangkat di sebelah kiri untuk mengisi nilai kriteria C1–C7.
                 </p>
               </div>
             ) : (
@@ -676,37 +692,51 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     flexWrap: 'wrap',
-                    paddingBottom: '16px',
-                    borderBottom: '1px solid var(--border-soft)',
-                    marginBottom: '20px',
+                    paddingBottom: '14px',
+                    borderBottom: '1px solid var(--border-color)',
+                    marginBottom: '18px',
                     gap: '12px',
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--brand-forest)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span
+                        style={{
+                          padding: '3px 9px',
+                          borderRadius: '6px',
+                          backgroundColor: '#EFF6FF',
+                          border: '1px solid #BFDBFE',
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          color: 'var(--primary-navy)',
+                          fontFamily: 'monospace',
+                        }}
+                      >
                         {selectedDevice.code}
                       </span>
-                      <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        — {selectedDevice.name}
+                      <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        {selectedDevice.name}
                       </span>
                     </div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-gray-green)', marginTop: '4px' }}>
-                      {selectedDevice.brand || 'Tanpa Merek'} {selectedDevice.model || ''} | Lokasi: {selectedDevice.location_name} | Kondisi Terkini: <strong>{selectedDevice.condition_status}</strong>
+                    <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
+                      {selectedDevice.brand || '-'} {selectedDevice.model || ''} • {selectedDevice.location_name} • Kondisi:{' '}
+                      <strong style={{ color: 'var(--text-primary)', textTransform: 'capitalize' }}>
+                        {String(selectedDevice.condition_status || '-').replace(/_/g, ' ')}
+                      </strong>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      Tanggal Penilaian:
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                      Tanggal:
                     </label>
                     <input
                       type="date"
                       value={assessmentDate}
                       onChange={(e) => setAssessmentDate(e.target.value)}
                       disabled={isPimpinan}
-                      className="input-text"
-                      style={{ fontSize: '12px', padding: '6px 10px' }}
+                      className="input-field"
+                      style={{ width: 'auto', fontSize: '12.5px', padding: '6px 10px' }}
                     />
                   </div>
                 </div>
@@ -714,10 +744,11 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                 {/* Feedback Alert */}
                 {formFeedback && (
                   <div
+                    className="anim-fade-in"
                     style={{
-                      padding: '12px 16px',
-                      borderRadius: 'var(--radius-input)',
-                      marginBottom: '20px',
+                      padding: '11px 14px',
+                      borderRadius: '10px',
+                      marginBottom: '16px',
                       backgroundColor: formFeedback.type === 'success' ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
                       border: `1px solid ${formFeedback.type === 'success' ? 'var(--status-success-border)' : 'var(--status-danger-border)'}`,
                       color: formFeedback.type === 'success' ? 'var(--status-success)' : 'var(--status-danger)',
@@ -733,56 +764,58 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                 )}
 
                 {/* Scoring Fields for Criteria C1 to C7 */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', marginBottom: '24px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '20px' }}>
                   {criteria.map((c) => {
                     const currentVal = assessmentScores[c.id] ?? (c.input_type === 'currency_idr' ? 0 : 3);
                     const critScales = scalesByCrit[c.id] || [];
+                    const pctWeight = Math.round((parseFloat(c.weight) || 0) * 1000) / 10;
 
                     return (
                       <div
                         key={c.id}
                         style={{
-                          backgroundColor: 'var(--canvas-soft)',
-                          border: '1px solid var(--border-soft)',
-                          borderRadius: 'var(--radius-input)',
-                          padding: '16px',
+                          backgroundColor: '#F8FAFC',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: '10px',
+                          padding: '14px 16px',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <span
                               style={{
                                 padding: '2px 8px',
-                                backgroundColor: 'var(--brand-forest)',
-                                color: 'var(--base-white)',
-                                borderRadius: '4px',
+                                backgroundColor: 'var(--primary-navy)',
+                                color: '#FFFFFF',
+                                borderRadius: '5px',
                                 fontSize: '11px',
                                 fontWeight: 700,
+                                fontFamily: 'monospace',
                               }}
                             >
                               {c.criterion_key}
                             </span>
-                            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                            <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
                               {c.name}
                             </span>
                             <span
-                              className={`badge ${c.attribute_type === 'benefit' ? 'badge-info' : 'badge-warning'}`}
-                              style={{ fontSize: '10px' }}
+                              className={`badge ${c.attribute_type === 'benefit' ? 'badge-success' : 'badge-warning'}`}
+                              style={{ fontSize: '10px', padding: '2px 7px' }}
                             >
-                              {c.attribute_type.toUpperCase()}
+                              {c.attribute_type === 'benefit' ? 'Benefit' : 'Cost'}
                             </span>
                           </div>
 
-                          <div style={{ fontSize: '12px', color: 'var(--text-gray-green)' }}>
-                            Bobot: <strong>{(parseFloat(c.weight) * 100).toFixed(0)}%</strong> ({c.weight})
+                          <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>
+                            Bobot: <strong style={{ color: 'var(--primary-navy)' }}>{pctWeight}%</strong> ({Number(c.weight).toFixed(2).replace('.', ',')})
                           </div>
                         </div>
 
                         {/* Input Type: Currency IDR for C4 */}
                         {c.input_type === 'currency_idr' ? (
-                          <div style={{ marginTop: '10px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', maxWidth: '360px' }}>
-                              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                          <div style={{ marginTop: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', maxWidth: '320px' }}>
+                              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
                                 Rp
                               </span>
                               <input
@@ -797,18 +830,18 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                                   })
                                 }
                                 disabled={isPimpinan}
-                                className="input-text"
-                                style={{ fontSize: '13px', width: '100%' }}
+                                className="input-field"
+                                style={{ fontSize: '13px', padding: '7px 10px' }}
                               />
                             </div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-gray-green)', marginTop: '6px' }}>
-                              Terbaca: <strong>{formatRupiah(currentVal)}</strong>. Sesuai PRD 6.2, jika biaya Rp 0 (tidak ada biaya), normalisasi cost otomatis bernilai 1,0.
+                            <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '6px' }}>
+                              Nilai: <strong style={{ color: 'var(--text-primary)' }}>{formatRupiah(currentVal)}</strong> • Rp 0 = normalisasi 1,00
                             </div>
                           </div>
                         ) : (
                           /* Input Type: Scale 1 to 5 with live rubric guides */
-                          <div style={{ marginTop: '10px' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px' }}>
+                          <div style={{ marginTop: '8px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: '8px' }}>
                               {[1, 2, 3, 4, 5].map((scoreNum) => {
                                 const guide = critScales.find((g) => g.score === scoreNum);
                                 const isSelected = currentVal === scoreNum;
@@ -827,27 +860,29 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                                     disabled={isPimpinan}
                                     style={{
                                       padding: '8px 6px',
-                                      borderRadius: '6px',
-                                      border: isSelected ? '2px solid var(--brand-forest)' : '1px solid var(--border-soft)',
-                                      backgroundColor: isSelected ? 'var(--surface-sage)' : 'var(--base-white)',
+                                      borderRadius: '8px',
+                                      border: isSelected ? '2px solid var(--electric-blue)' : '1px solid var(--border-color)',
+                                      backgroundColor: isSelected ? '#EFF6FF' : '#FFFFFF',
                                       textAlign: 'center',
                                       cursor: isPimpinan ? 'not-allowed' : 'pointer',
+                                      boxShadow: isSelected ? '0 2px 8px rgba(59, 130, 246, 0.16)' : 'none',
                                       transition: 'all 0.15s ease',
                                     }}
                                   >
                                     <div
                                       style={{
-                                        fontSize: '15px',
-                                        fontWeight: 700,
-                                        color: isSelected ? 'var(--brand-forest)' : 'var(--text-primary)',
+                                        fontSize: '14px',
+                                        fontWeight: 800,
+                                        color: isSelected ? 'var(--electric-blue)' : 'var(--text-primary)',
                                       }}
                                     >
-                                      Skor {scoreNum}
+                                      {scoreNum}
                                     </div>
                                     <div
                                       style={{
                                         fontSize: '11px',
-                                        color: isSelected ? 'var(--brand-forest)' : 'var(--text-gray-green)',
+                                        fontWeight: isSelected ? 600 : 500,
+                                        color: isSelected ? 'var(--primary-navy)' : '#64748B',
                                         marginTop: '2px',
                                         lineHeight: 1.2,
                                         whiteSpace: 'nowrap',
@@ -856,7 +891,7 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                                       }}
                                       title={guide?.label || ''}
                                     >
-                                      {guide?.label || `Skala ${scoreNum}`}
+                                      {guide?.label || `Skor ${scoreNum}`}
                                     </div>
                                   </button>
                                 );
@@ -870,30 +905,30 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                 </div>
 
                 {/* Damage Notes */}
-                <div style={{ marginBottom: '24px' }}>
-                  <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: '6px' }}>
-                    Catatan Kerusakan & Hasil Pemeriksaan Fisik:
+                <div style={{ marginBottom: '20px' }}>
+                  <label style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: '6px' }}>
+                    Catatan Pemeriksaan (Opsional)
                   </label>
                   <textarea
-                    rows={3}
-                    placeholder="Deskripsikan kondisi fisik, keluhan teknisi, atau suku cadang yang rusak..."
+                    rows={2}
+                    placeholder="Ringkasan kondisi fisik atau komponen yang bermasalah..."
                     value={damageNotes}
                     onChange={(e) => setDamageNotes(e.target.value)}
                     disabled={isPimpinan}
-                    className="input-textarea"
-                    style={{ fontSize: '13px', width: '100%' }}
+                    className="input-field"
+                    style={{ fontSize: '13px', resize: 'vertical' }}
                   />
                 </div>
 
                 {/* Action Buttons */}
                 {!isPimpinan ? (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       onClick={() => handleSaveAssessment('draft')}
                       disabled={savingAssessment}
                       className="btn-secondary"
-                      style={{ fontSize: '13px', padding: '9px 18px' }}
+                      style={{ fontSize: '13px', padding: '9px 16px' }}
                     >
                       <RotateCcw size={14} />
                       Simpan Draft
@@ -903,27 +938,28 @@ export const AssessmentAndSaw = ({ defaultTab = 'assessments' }) => {
                       onClick={() => handleSaveAssessment('submitted')}
                       disabled={savingAssessment}
                       className="btn-primary"
-                      style={{ fontSize: '13px', padding: '9px 20px' }}
+                      style={{ fontSize: '13px', padding: '9px 20px', fontWeight: 600 }}
                     >
                       <CheckCircle2 size={15} />
-                      Kirim Penilaian (Siap SAW)
+                      Kirim Penilaian
                     </button>
                   </div>
                 ) : (
                   <div
                     style={{
-                      padding: '12px 16px',
-                      backgroundColor: 'var(--surface-sage)',
-                      borderRadius: 'var(--radius-input)',
-                      fontSize: '12px',
-                      color: 'var(--brand-forest)',
+                      padding: '10px 14px',
+                      backgroundColor: '#EFF6FF',
+                      border: '1px solid #BFDBFE',
+                      borderRadius: '8px',
+                      fontSize: '12.5px',
+                      color: 'var(--primary-navy)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
                     }}
                   >
-                    <Shield size={16} />
-                    <span>Akses peninjauan (View-Only). Penilaian diinput oleh Teknisi atau Admin.</span>
+                    <Shield size={15} color="var(--electric-blue)" />
+                    <span>Mode lihat saja. Input penilaian dilakukan oleh Teknisi atau Admin.</span>
                   </div>
                 )}
               </div>
