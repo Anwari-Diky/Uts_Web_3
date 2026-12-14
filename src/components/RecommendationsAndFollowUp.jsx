@@ -36,6 +36,23 @@ const formatRupiah = (val) => {
   }).format(num);
 };
 
+const formatDateTime = (dateString) => {
+  if (!dateString) return '-';
+  try {
+    const d = new Date(dateString);
+    if (Number.isNaN(d.getTime())) return String(dateString);
+    return new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(d);
+  } catch {
+    return String(dateString);
+  }
+};
+
 export const RecommendationsAndFollowUp = ({ defaultTab = 'recommendations' }) => {
   const { user, token } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -299,6 +316,7 @@ export const RecommendationsAndFollowUp = ({ defaultTab = 'recommendations' }) =
       await fetchRecommendations();
       await fetchRepairHistory();
       await fetchNotifications();
+      window.dispatchEvent(new Event('recommendations-updated'));
 
       setTimeout(() => {
         setDecisionModalItem(null);
@@ -704,6 +722,7 @@ export const RecommendationsAndFollowUp = ({ defaultTab = 'recommendations' }) =
                     <tr>
                       <th style={{ width: '60px', textAlign: 'center' }}>Rank</th>
                       <th>Perangkat</th>
+                      <th>Tanggal &amp; Jam</th>
                       <th>Prioritas &amp; Skor SAW</th>
                       <th>Rekomendasi Sistem (Aturan PRD 6.5)</th>
                       <th style={{ textAlign: 'center' }}>Status Keputusan</th>
@@ -742,6 +761,17 @@ export const RecommendationsAndFollowUp = ({ defaultTab = 'recommendations' }) =
                               {r.category_name} • {r.location_name}
                             </div>
                           </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                              <Clock size={12} color="var(--electric-blue)" />
+                              <span>{formatDateTime(r.run_at || r.created_at)}</span>
+                            </div>
+                            {r.period_name && (
+                              <div style={{ fontSize: '11px', color: 'var(--text-gray-green)', marginTop: '2px' }}>
+                                {r.period_name}
+                              </div>
+                            )}
+                          </td>
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
                               <span className={`badge ${bandBadgeClass}`} style={{ fontSize: '11px' }}>
@@ -768,8 +798,13 @@ export const RecommendationsAndFollowUp = ({ defaultTab = 'recommendations' }) =
                               {statusText}
                             </span>
                             {r.decision_by_name && (
-                              <div style={{ fontSize: '10px', color: 'var(--text-gray-green)', marginTop: '2px' }}>
+                              <div style={{ fontSize: '10.5px', color: 'var(--text-gray-green)', marginTop: '3px' }}>
                                 oleh {r.decision_by_name}
+                              </div>
+                            )}
+                            {r.decision_at && (
+                              <div style={{ fontSize: '10px', color: '#64748B', marginTop: '1px' }}>
+                                {formatDateTime(r.decision_at)}
                               </div>
                             )}
                           </td>

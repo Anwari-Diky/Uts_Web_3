@@ -125,8 +125,16 @@ export const DeviceManagement = () => {
   const [editDevice, setEditDevice] = useState(null);
   const [conditionModalDevice, setConditionModalDevice] = useState(null);
   const [deleteConfirmDevice, setDeleteConfirmDevice] = useState(null);
+  const [deleteStep, setDeleteStep] = useState(1); // 1: konfirmasi awal, 2: persetujuan akhir + ketik kode
+  const [deleteAckChecked, setDeleteAckChecked] = useState(false);
+  const [deleteCodeInput, setDeleteCodeInput] = useState('');
   const [deletingDevice, setDeletingDevice] = useState(false);
   const [deleteDeviceError, setDeleteDeviceError] = useState(null);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importFile, setImportFile] = useState(null);
+  const [importingDevices, setImportingDevices] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+  const [importError, setImportError] = useState(null);
   const [deviceFeedback, setDeviceFeedback] = useState(null);
 
   // Master Data Management Modal states (Kategori, Lokasi, Kondisi)
@@ -162,6 +170,7 @@ export const DeviceManagement = () => {
   const [uploadCaption, setUploadCaption] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(null);
+  const [uploadSuccess, setUploadSuccess] = useState(null);
   const [previewDamageDoc, setPreviewDamageDoc] = useState(null);
 
   useEffect(() => {
@@ -191,6 +200,7 @@ export const DeviceManagement = () => {
     notes: '',
   });
   const [formErrors, setFormErrors] = useState({});
+  const [formAlertError, setFormAlertError] = useState(null);
   const [submittingForm, setSubmittingForm] = useState(false);
 
   // Condition patch form states
@@ -199,6 +209,7 @@ export const DeviceManagement = () => {
     operational_status: 'aktif',
     notes: '',
   });
+  const [conditionAlertError, setConditionAlertError] = useState(null);
   const [submittingCondition, setSubmittingCondition] = useState(false);
 
   // Fetch filter metadata (categories, locations, and conditions)
@@ -523,8 +534,19 @@ export const DeviceManagement = () => {
       return;
     }
 
+    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+    const lowerName = (uploadFile.name || '').toLowerCase();
+    const hasValidExt = allowedExts.some((ext) => lowerName.endsWith(ext));
+    if (!allowedMimes.includes(uploadFile.type) || !hasValidExt) {
+      setUploadError(`Format berkas "${uploadFile.name}" tidak sesuai. Hanya gambar JPG, PNG, atau WEBP yang diperbolehkan.`);
+      setUploadFile(null);
+      return;
+    }
+
     setUploading(true);
     setUploadError(null);
+    setUploadSuccess(null);
     try {
       const uploadFormData = new FormData();
       uploadFormData.append('photo', uploadFile);
@@ -546,10 +568,12 @@ export const DeviceManagement = () => {
       }
 
       // Refresh detail device
-      openDetail(detailDevice.id);
+      await openDetail(detailDevice.id);
       fetchDevices();
+      const uploadedName = uploadFile.name;
       setUploadFile(null);
       setUploadCaption('');
+      setUploadSuccess(`Foto "${uploadedName}" berhasil diunggah dan tampil di pratinjau.`);
     } catch (err) {
       setUploadError(err.message);
     } finally {
@@ -575,6 +599,7 @@ export const DeviceManagement = () => {
       notes: '',
     });
     setFormErrors({});
+    setFormAlertError(null);
     setShowCreateModal(true);
   };
 
@@ -597,11 +622,13 @@ export const DeviceManagement = () => {
       notes: dev.notes || '',
     });
     setFormErrors({});
+    setFormAlertError(null);
   };
 
   // Open Condition Update Modal
   const handleOpenCondition = (dev) => {
     setConditionModalDevice(dev);
+    setConditionAlertError(null);
     setConditionData({
       condition_status: dev.condition_status,
       operational_status: dev.operational_status,
@@ -614,6 +641,7 @@ export const DeviceManagement = () => {
     e.preventDefault();
     setSubmittingForm(true);
     setFormErrors({});
+    setFormAlertError(null);
 
     try {
       const isEdit = !!editDevice;
@@ -631,19 +659,47 @@ export const DeviceManagement = () => {
 
       const resJson = await res.json();
       if (!res.ok) {
-        if (resJson.error?.details) {
-          const errMap = {};
-          resJson.error.details.forEach((d) => (errMap[d.field] = d.message));
-          setFormErrors(errMap);
+        const errMap = {};
+        if (Array.isArray(resJson.error?.details)) {
+          resJson.error.details.forEach((d) => {
+            errMap[d.field] = d.message;
+          });
         }
-        throw new Error(resJson.error?.message || 'Gagal menyimpan perangkat');
+        const errMsg = resJson.error?.message || 'Gagal menyimpan perangkat';
+        if (resJson.error?.code === 'DUPLICATE_CODE' || res.status === 409) {
+          errMap.code = errMsg;
+          setFormErrors(errMap);
+          setFormAlertError({
+            title: 'Kode Perangkat Duplikat',
+            message: errMsg,
+            hint: 'Setiap perangkat harus memiliki kode unik. Silakan ubah kode perangkat (misalnya tambah nomor urut berikutnya).',
+          });
+        } else {
+          setFormErrors(errMap);
+          setFormAlertError({
+            title: 'Gagal Menyimpan Perangkat',
+            message: errMsg,
+            hint: 'Periksa kembali isian formulir yang ditandai merah.',
+          });
+        }
+        return;
       }
 
       setShowCreateModal(false);
       setEditDevice(null);
+      setDeviceFeedback({
+        type: 'success',
+        message: isEdit
+          ? `Perangkat ${formData.code} berhasil diperbarui.`
+          : `Perangkat baru ${formData.code} (${formData.name}) berhasil ditambahkan.`,
+      });
       fetchDevices();
     } catch (err) {
-      alert(err.message);
+      setFormAlertError({
+        title: 'Terjadi Kesalahan Jaringan',
+        message: err.message || 'Tidak dapat terhubung ke server.',
+        hint: 'Pastikan server backend aktif lalu coba simpan kembali.',
+      });
     } finally {
       setSubmittingForm(false);
     }
@@ -653,6 +709,7 @@ export const DeviceManagement = () => {
   const handleSaveCondition = async (e) => {
     e.preventDefault();
     setSubmittingCondition(true);
+    setConditionAlertError(null);
 
     try {
       const res = await fetch(`/api/v1/devices/${conditionModalDevice.id}/condition`, {
@@ -670,12 +727,16 @@ export const DeviceManagement = () => {
       }
 
       setConditionModalDevice(null);
+      setDeviceFeedback({
+        type: 'success',
+        message: `Status kondisi perangkat ${conditionModalDevice.code} berhasil diperbarui.`,
+      });
       fetchDevices();
       if (detailDevice && detailDevice.id === conditionModalDevice.id) {
         openDetail(detailDevice.id);
       }
     } catch (err) {
-      alert(err.message);
+      setConditionAlertError(err.message || 'Gagal memperbarui kondisi perangkat.');
     } finally {
       setSubmittingCondition(false);
     }
@@ -722,9 +783,32 @@ export const DeviceManagement = () => {
     }
   };
 
-  // Delete device (Admin only - permanent cascade deletion)
+  const openDeleteConfirm = (dev) => {
+    setDeleteConfirmDevice(dev);
+    setDeleteStep(1);
+    setDeleteAckChecked(false);
+    setDeleteCodeInput('');
+    setDeleteDeviceError(null);
+  };
+
+  const closeDeleteConfirm = () => {
+    if (deletingDevice) return;
+    setDeleteConfirmDevice(null);
+    setDeleteStep(1);
+    setDeleteAckChecked(false);
+    setDeleteCodeInput('');
+    setDeleteDeviceError(null);
+  };
+
+  // Delete device (Admin only - permanent cascade deletion with multi-step approval)
   const handleDeleteDevice = async () => {
     if (!deleteConfirmDevice) return;
+    const expectedCode = String(deleteConfirmDevice.code || '').trim().toUpperCase();
+    if (deleteStep !== 2 || !deleteAckChecked || deleteCodeInput.trim().toUpperCase() !== expectedCode) {
+      setDeleteDeviceError(`Lengkapi persetujuan dan ketik kode perangkat "${deleteConfirmDevice.code}" terlebih dahulu.`);
+      return;
+    }
+
     setDeletingDevice(true);
     setDeleteDeviceError(null);
     try {
@@ -747,11 +831,65 @@ export const DeviceManagement = () => {
         setDetailDevice(null);
       }
       setDeleteConfirmDevice(null);
+      setDeleteStep(1);
+      setDeleteAckChecked(false);
+      setDeleteCodeInput('');
       fetchDevices();
     } catch (err) {
       setDeleteDeviceError(err.message);
     } finally {
       setDeletingDevice(false);
+    }
+  };
+
+  // Import devices from filled Excel (.xlsx) or CSV (.csv) template (Admin only)
+  const openImportModal = () => {
+    setImportFile(null);
+    setImportResult(null);
+    setImportError(null);
+    setShowImportModal(true);
+  };
+
+  const handleImportDevices = async (e) => {
+    e.preventDefault();
+    if (!importFile) {
+      setImportError('Silakan pilih file Excel (.xlsx) atau CSV (.csv) yang sudah diisi terlebih dahulu.');
+      return;
+    }
+
+    setImportingDevices(true);
+    setImportError(null);
+    setImportResult(null);
+
+    try {
+      const fd = new FormData();
+      fd.append('file', importFile);
+
+      const res = await fetch('/api/v1/devices/import', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+
+      const resJson = await res.json();
+      if (!res.ok && !resJson?.data) {
+        throw new Error(resJson?.error?.message || 'Gagal mengimpor data perangkat.');
+      }
+
+      const resultData = resJson.data;
+      setImportResult(resultData);
+
+      if (resultData?.imported_count > 0) {
+        setDeviceFeedback({
+          type: 'success',
+          message: resultData.message || `${resultData.imported_count} perangkat berhasil diimpor.`,
+        });
+        fetchDevices();
+      }
+    } catch (err) {
+      setImportError(err.message || 'Gagal mengimpor data perangkat.');
+    } finally {
+      setImportingDevices(false);
     }
   };
 
@@ -863,6 +1001,24 @@ export const DeviceManagement = () => {
               <FileSpreadsheet size={15} style={{ color: '#15803D' }} />
               Unduh Template Excel
             </a>
+
+            <button
+              type="button"
+              onClick={openImportModal}
+              className="btn-secondary"
+              style={{
+                fontSize: '13px',
+                padding: '8px 14px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontWeight: 600,
+              }}
+              title="Impor data perangkat dari file Excel template yang sudah diisi"
+            >
+              <Upload size={15} style={{ color: '#2563EB' }} />
+              Impor Excel
+            </button>
 
             <button onClick={handleOpenCreate} className="btn-primary" style={{ fontSize: '13px', padding: '8px 16px' }}>
               <Plus size={16} />
@@ -1187,7 +1343,7 @@ export const DeviceManagement = () => {
                               <Edit size={14} color="var(--status-info)" />
                             </button>
                             <button
-                              onClick={() => setDeleteConfirmDevice(dev)}
+                              onClick={() => openDeleteConfirm(dev)}
                               title="Hapus Perangkat"
                               className="btn-secondary"
                               style={{ padding: '6px 8px' }}
@@ -1378,17 +1534,60 @@ export const DeviceManagement = () => {
 
                   {uploadError && (
                     <div
+                      role="alert"
+                      className="anim-fade-in"
                       style={{
-                        fontSize: '12px',
-                        color: 'var(--status-danger)',
-                        marginBottom: '8px',
+                        fontSize: '12.5px',
+                        color: '#991B1B',
+                        backgroundColor: '#FEF2F2',
+                        border: '1px solid #FECACA',
+                        borderLeft: '4px solid #DC2626',
+                        borderRadius: '8px',
+                        padding: '8px 12px',
+                        marginBottom: '10px',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '6px',
+                        gap: '8px',
+                        fontWeight: 500,
                       }}
                     >
-                      <AlertTriangle size={14} />
+                      <AlertTriangle size={15} color="#DC2626" style={{ flexShrink: 0 }} />
                       <span>{uploadError}</span>
+                    </div>
+                  )}
+
+                  {uploadSuccess && (
+                    <div
+                      role="status"
+                      className="anim-fade-in"
+                      style={{
+                        fontSize: '12.5px',
+                        color: '#166534',
+                        backgroundColor: '#ECFDF5',
+                        border: '1px solid #A7F3D0',
+                        borderLeft: '4px solid #10B981',
+                        borderRadius: '8px',
+                        padding: '9px 12px',
+                        marginBottom: '10px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <CheckCircle2 size={16} color="#10B981" style={{ flexShrink: 0 }} />
+                        <span>{uploadSuccess}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setUploadSuccess(null)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#166534', padding: '2px' }}
+                        title="Tutup notifikasi"
+                      >
+                        <X size={14} />
+                      </button>
                     </div>
                   )}
 
@@ -1396,17 +1595,31 @@ export const DeviceManagement = () => {
                     <div style={{ flex: '1 1 200px' }}>
                       <input
                         type="file"
-                        accept="image/jpeg,image/png,image/webp"
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file) {
+                            const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+                            const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+                            const lowerName = (file.name || '').toLowerCase();
+                            const hasValidExt = allowedExts.some((ext) => lowerName.endsWith(ext));
+
+                            if (!allowedMimes.includes(file.type) || !hasValidExt) {
+                              setUploadError(`Format berkas "${file.name}" tidak sesuai. Hanya gambar JPG, PNG, atau WEBP yang diperbolehkan.`);
+                              setUploadSuccess(null);
+                              e.target.value = '';
+                              setUploadFile(null);
+                              return;
+                            }
                             if (file.size > 5 * 1024 * 1024) {
-                              setUploadError('Ukuran file melebihi batas 5MB.');
+                              setUploadError('Ukuran file melebihi batas maksimal 5 MB.');
+                              setUploadSuccess(null);
                               e.target.value = '';
                               setUploadFile(null);
                               return;
                             }
                             setUploadError(null);
+                            setUploadSuccess(null);
                             setUploadFile(file);
                           }
                         }}
@@ -1843,6 +2056,7 @@ export const DeviceManagement = () => {
                 onClick={() => {
                   setShowCreateModal(false);
                   setEditDevice(null);
+                  setFormAlertError(null);
                 }}
                 className="btn-secondary"
                 style={{ padding: '6px 8px' }}
@@ -1850,6 +2064,69 @@ export const DeviceManagement = () => {
                 <X size={16} />
               </button>
             </div>
+
+            {formAlertError && (
+              <div
+                role="alert"
+                className="anim-fade-in"
+                style={{
+                  background: 'linear-gradient(135deg, #FEF2F2 0%, #FFF1F2 100%)',
+                  border: '1px solid #FECACA',
+                  borderLeft: '4px solid #DC2626',
+                  borderRadius: '12px',
+                  padding: '12px 14px',
+                  marginBottom: '18px',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '12px',
+                  boxShadow: '0 6px 18px rgba(220, 38, 38, 0.08)',
+                }}
+              >
+                <div
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '10px',
+                    backgroundColor: '#FEE2E2',
+                    border: '1px solid #FCA5A5',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <AlertTriangle size={18} color="#DC2626" />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#991B1B', marginBottom: '2px' }}>
+                    {formAlertError.title}
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#B91C1C', fontWeight: 500, lineHeight: 1.45 }}>
+                    {formAlertError.message}
+                  </div>
+                  {formAlertError.hint && (
+                    <div style={{ fontSize: '11.5px', color: '#7F1D1D', marginTop: '4px', opacity: 0.85, lineHeight: 1.4 }}>
+                      {formAlertError.hint}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFormAlertError(null)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#991B1B',
+                    padding: '2px',
+                    opacity: 0.7,
+                  }}
+                  title="Tutup notifikasi"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
 
             <form onSubmit={handleSaveDevice}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
@@ -1861,19 +2138,28 @@ export const DeviceManagement = () => {
                     type="text"
                     value={formData.code}
                     disabled={!!editDevice}
-                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, code: e.target.value });
+                      if (formErrors.code) setFormErrors((prev) => ({ ...prev, code: null }));
+                      if (formAlertError) setFormAlertError(null);
+                    }}
                     placeholder="Contoh: KB-015"
                     required
                     style={{
                       width: '100%',
                       padding: '8px 12px',
                       borderRadius: 'var(--radius-input)',
-                      border: `1px solid ${formErrors.code ? 'var(--status-danger)' : 'var(--border-soft)'}`,
+                      border: `1.5px solid ${formErrors.code ? '#DC2626' : 'var(--border-soft)'}`,
+                      backgroundColor: formErrors.code ? '#FEF2F2' : '#FFFFFF',
+                      boxShadow: formErrors.code ? '0 0 0 3px rgba(220, 38, 38, 0.12)' : 'none',
                       fontSize: '13px',
                     }}
                   />
                   {formErrors.code && (
-                    <span style={{ fontSize: '11px', color: 'var(--status-danger)' }}>{formErrors.code}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', color: '#DC2626', fontWeight: 600, marginTop: '4px' }}>
+                      <AlertCircle size={12} />
+                      {formErrors.code}
+                    </span>
                   )}
                 </div>
 
@@ -2156,6 +2442,30 @@ export const DeviceManagement = () => {
               </button>
             </div>
 
+            {conditionAlertError && (
+              <div
+                role="alert"
+                className="anim-fade-in"
+                style={{
+                  backgroundColor: '#FEF2F2',
+                  border: '1px solid #FECACA',
+                  borderLeft: '4px solid #DC2626',
+                  borderRadius: '10px',
+                  padding: '10px 12px',
+                  marginBottom: '16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '12.5px',
+                  color: '#991B1B',
+                  fontWeight: 500,
+                }}
+              >
+                <AlertCircle size={16} color="#DC2626" style={{ flexShrink: 0 }} />
+                <span>{conditionAlertError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSaveCondition}>
               <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
@@ -2281,21 +2591,32 @@ export const DeviceManagement = () => {
                 <Trash2 size={22} color="var(--status-danger)" />
               </div>
               <div style={{ flex: 1 }}>
-                <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                  Hapus Data Perangkat
-                </h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                    Hapus Data Perangkat
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      backgroundColor: deleteStep === 1 ? 'rgba(245, 158, 11, 0.14)' : 'var(--status-danger-bg)',
+                      color: deleteStep === 1 ? '#B45309' : 'var(--status-danger)',
+                    }}
+                  >
+                    Tahap {deleteStep} dari 2
+                  </span>
+                </div>
                 <span style={{ fontSize: '13px', color: 'var(--text-gray-green)', display: 'block', marginTop: '3px' }}>
-                  Konfirmasi penghapusan inventaris periferal lab
+                  {deleteStep === 1
+                    ? 'Konfirmasi awal penghapusan inventaris periferal lab'
+                    : 'Persetujuan akhir untuk menghapus data secara permanen'}
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  if (!deletingDevice) {
-                    setDeleteConfirmDevice(null);
-                    setDeleteDeviceError(null);
-                  }
-                }}
+                onClick={closeDeleteConfirm}
                 disabled={deletingDevice}
                 style={{
                   background: 'none',
@@ -2343,80 +2664,397 @@ export const DeviceManagement = () => {
               </div>
             </div>
 
+            {deleteStep === 1 ? (
+              <>
+                <div
+                  style={{
+                    fontSize: '12.5px',
+                    color: 'var(--text-primary)',
+                    lineHeight: 1.5,
+                    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+                    border: '1px solid rgba(245, 158, 11, 0.25)',
+                    borderRadius: '8px',
+                    padding: '10px 12px',
+                    marginBottom: '20px',
+                    display: 'flex',
+                    gap: '8px',
+                  }}
+                >
+                  <AlertTriangle size={16} color="#F59E0B" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <div>
+                    <strong>Perhatian:</strong> Menghapus permanen perangkat ini akan menghapus data inventaris beserta seluruh riwayat terkait (penilaian, foto kerusakan, riwayat perbaikan, dan hasil SAW). Jika ingin menjaga arsip, gunakan <strong>Nonaktifkan Saja</strong>.
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={handleDeactivateDevice}
+                    disabled={deletingDevice}
+                    className="btn-secondary"
+                    style={{
+                      fontSize: '13px',
+                      padding: '8px 12px',
+                      color: 'var(--status-warning)',
+                      borderColor: 'rgba(245, 158, 11, 0.3)',
+                    }}
+                    title="Ubah status operasional menjadi nonaktif tanpa menghapus data riwayat"
+                  >
+                    Nonaktifkan Saja
+                  </button>
+
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={closeDeleteConfirm}
+                      disabled={deletingDevice}
+                      className="btn-secondary"
+                      style={{ fontSize: '13px', padding: '8px 14px' }}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteDeviceError(null);
+                        setDeleteAckChecked(false);
+                        setDeleteCodeInput('');
+                        setDeleteStep(2);
+                      }}
+                      disabled={deletingDevice}
+                      style={{
+                        backgroundColor: 'var(--status-danger)',
+                        color: 'var(--base-white)',
+                        padding: '8px 16px',
+                        borderRadius: 'var(--radius-button)',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        border: 'none',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Lanjut Hapus Permanen
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div
+                  style={{
+                    fontSize: '12.5px',
+                    color: '#991B1B',
+                    lineHeight: 1.5,
+                    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                    border: '1px solid rgba(239, 68, 68, 0.25)',
+                    borderRadius: '8px',
+                    padding: '10px 12px',
+                    marginBottom: '14px',
+                  }}
+                >
+                  <strong>Persetujuan Akhir:</strong> Tindakan ini tidak dapat dibatalkan. Lengkapi dua konfirmasi di bawah untuk melanjutkan penghapusan permanen.
+                </div>
+
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '8px',
+                    fontSize: '12.5px',
+                    color: 'var(--text-primary)',
+                    lineHeight: 1.45,
+                    marginBottom: '14px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={deleteAckChecked}
+                    onChange={(e) => setDeleteAckChecked(e.target.checked)}
+                    style={{ marginTop: '3px', flexShrink: 0 }}
+                  />
+                  <span>
+                    Saya menyetujui penghapusan permanen perangkat <strong>{deleteConfirmDevice.code}</strong> beserta seluruh penilaian, foto kerusakan, riwayat perbaikan, dan hasil SAW terkait.
+                  </span>
+                </label>
+
+                <div style={{ marginBottom: '18px' }}>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    Ketik kode perangkat <strong style={{ color: 'var(--status-danger)' }}>{deleteConfirmDevice.code}</strong> untuk konfirmasi:
+                  </label>
+                  <input
+                    type="text"
+                    value={deleteCodeInput}
+                    onChange={(e) => setDeleteCodeInput(e.target.value)}
+                    placeholder={`Ketik ${deleteConfirmDevice.code}`}
+                    className="input-field"
+                    autoFocus
+                  />
+                </div>
+
+                {(() => {
+                  const isReadyToDelete =
+                    deleteAckChecked &&
+                    deleteCodeInput.trim().toUpperCase() === String(deleteConfirmDevice.code || '').trim().toUpperCase();
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteStep(1);
+                          setDeleteDeviceError(null);
+                        }}
+                        disabled={deletingDevice}
+                        className="btn-secondary"
+                        style={{ fontSize: '13px', padding: '8px 14px' }}
+                      >
+                        Kembali
+                      </button>
+
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={closeDeleteConfirm}
+                          disabled={deletingDevice}
+                          className="btn-secondary"
+                          style={{ fontSize: '13px', padding: '8px 14px' }}
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDeleteDevice}
+                          disabled={deletingDevice || !isReadyToDelete}
+                          style={{
+                            backgroundColor: 'var(--status-danger)',
+                            color: 'var(--base-white)',
+                            padding: '8px 16px',
+                            borderRadius: 'var(--radius-button)',
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            border: 'none',
+                            cursor: deletingDevice || !isReadyToDelete ? 'not-allowed' : 'pointer',
+                            opacity: deletingDevice || !isReadyToDelete ? 0.5 : 1,
+                          }}
+                        >
+                          <Trash2 size={14} />
+                          {deletingDevice ? 'Menghapus...' : 'Ya, Hapus Permanen'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Impor Data Perangkat dari Template Excel (Admin only) */}
+      {showImportModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.55)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 60,
+            padding: '16px',
+          }}
+        >
+          <div className="card" style={{ width: '100%', maxWidth: '540px', padding: '24px', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '11px',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Upload size={20} color="#2563EB" />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+                    Impor Data Perangkat (Excel)
+                  </h3>
+                  <span style={{ fontSize: '12.5px', color: 'var(--text-gray-green)' }}>
+                    Unggah file template Excel (.xlsx) atau .csv yang sudah diisi
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!importingDevices) setShowImportModal(false);
+                }}
+                disabled={importingDevices}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-gray-green)', padding: '4px' }}
+                title="Tutup dialog"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
             <div
               style={{
+                backgroundColor: 'var(--canvas-soft)',
+                border: '1px solid var(--border-soft)',
+                borderRadius: '8px',
+                padding: '10px 12px',
                 fontSize: '12.5px',
                 color: 'var(--text-primary)',
                 lineHeight: 1.5,
-                backgroundColor: 'rgba(245, 158, 11, 0.08)',
-                border: '1px solid rgba(245, 158, 11, 0.25)',
-                borderRadius: '8px',
-                padding: '10px 12px',
-                marginBottom: '20px',
-                display: 'flex',
-                gap: '8px',
+                marginBottom: '16px',
               }}
             >
-              <AlertTriangle size={16} color="#F59E0B" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <strong>Perhatian:</strong> Menghapus perangkat ini akan membersihkan data inventaris beserta seluruh riwayat terkait (penilaian, foto kerusakan, riwayat perbaikan, dan hasil kalkulasi SAW) secara permanen.
-              </div>
+              Pastikan kolom wajib (<strong>Kode Perangkat, Nama Perangkat, Kategori, Lokasi Lab</strong>) sudah terisi sesuai master data. Belum punya template?{' '}
+              <a
+                href="/template_import_perangkat.xlsx"
+                download="template_import_perangkat.xlsx"
+                style={{ color: '#2563EB', fontWeight: 600, textDecoration: 'underline' }}
+              >
+                Unduh Template Excel
+              </a>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-              <button
-                type="button"
-                onClick={handleDeactivateDevice}
-                disabled={deletingDevice}
-                className="btn-secondary"
+            {importError && (
+              <div
                 style={{
-                  fontSize: '13px',
-                  padding: '8px 12px',
-                  color: 'var(--status-warning)',
-                  borderColor: 'rgba(245, 158, 11, 0.3)',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                  color: '#DC2626',
+                  fontSize: '12.5px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: '14px',
                 }}
-                title="Ubah status operasional menjadi nonaktif tanpa menghapus data riwayat"
               >
-                Nonaktifkan Saja
-              </button>
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{importError}</span>
+              </div>
+            )}
 
-              <div style={{ display: 'flex', gap: '8px' }}>
+            {importResult && (
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: '8px',
+                  backgroundColor: importResult.imported_count > 0 ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+                  border: `1px solid ${importResult.imported_count > 0 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.35)'}`,
+                  marginBottom: '16px',
+                  fontSize: '12.5px',
+                }}
+              >
+                <div style={{ fontWeight: 700, color: importResult.imported_count > 0 ? '#047857' : '#B45309', marginBottom: '4px' }}>
+                  {importResult.message}
+                </div>
+                <div style={{ color: 'var(--text-primary)' }}>
+                  Total baris: <strong>{importResult.total_rows}</strong> • Berhasil:{' '}
+                  <strong style={{ color: '#047857' }}>{importResult.imported_count}</strong> • Dilewati:{' '}
+                  <strong style={{ color: '#DC2626' }}>{importResult.skipped_count}</strong>
+                </div>
+
+                {Array.isArray(importResult.errors) && importResult.errors.length > 0 && (
+                  <div
+                    style={{
+                      marginTop: '10px',
+                      maxHeight: '150px',
+                      overflowY: 'auto',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid var(--border-soft)',
+                      borderRadius: '6px',
+                      padding: '8px 10px',
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: '12px', color: '#DC2626', marginBottom: '4px' }}>
+                      Rincian baris dilewati:
+                    </div>
+                    {importResult.errors.map((errItem, idx) => (
+                      <div key={idx} style={{ fontSize: '12px', color: '#475569', padding: '2px 0' }}>
+                        • Baris {errItem.row} ({errItem.code}): {errItem.message}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <form onSubmit={handleImportDevices}>
+              <div style={{ marginBottom: '18px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
+                  Pilih Berkas Excel (.xlsx) atau CSV (.csv)
+                </label>
+                <input
+                  type="file"
+                  accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                  onChange={(e) => {
+                    setImportFile(e.target.files?.[0] || null);
+                    setImportError(null);
+                    setImportResult(null);
+                  }}
+                  className="input-field"
+                  style={{ padding: '8px 10px' }}
+                  required
+                />
+                {importFile && (
+                  <div style={{ fontSize: '12px', color: 'var(--text-gray-green)', marginTop: '6px' }}>
+                    Berkas dipilih: <strong>{importFile.name}</strong> ({(importFile.size / 1024).toFixed(1)} KB)
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setDeleteConfirmDevice(null);
-                    setDeleteDeviceError(null);
-                  }}
-                  disabled={deletingDevice}
+                  onClick={() => setShowImportModal(false)}
+                  disabled={importingDevices}
                   className="btn-secondary"
                   style={{ fontSize: '13px', padding: '8px 14px' }}
                 >
-                  Batal
+                  Tutup
                 </button>
                 <button
-                  type="button"
-                  onClick={handleDeleteDevice}
-                  disabled={deletingDevice}
+                  type="submit"
+                  disabled={importingDevices || !importFile}
+                  className="btn-primary"
                   style={{
-                    backgroundColor: 'var(--status-danger)',
-                    color: 'var(--base-white)',
-                    padding: '8px 16px',
-                    borderRadius: 'var(--radius-button)',
                     fontSize: '13px',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    border: 'none',
-                    cursor: deletingDevice ? 'not-allowed' : 'pointer',
-                    opacity: deletingDevice ? 0.7 : 1,
+                    padding: '8px 16px',
+                    opacity: importingDevices || !importFile ? 0.65 : 1,
+                    cursor: importingDevices || !importFile ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  <Trash2 size={14} />
-                  {deletingDevice ? 'Menghapus...' : 'Ya, Hapus Permanen'}
+                  <Upload size={14} />
+                  {importingDevices ? 'Mengimpor...' : 'Mulai Impor Data'}
                 </button>
               </div>
-            </div>
+            </form>
           </div>
         </div>
       )}

@@ -27,7 +27,8 @@ import {
   Activity,
   Menu,
   X,
-  Bell
+  Bell,
+  ClipboardCheck
 } from 'lucide-react';
 import { DeviceManagement } from './DeviceManagement.jsx';
 import { DamageDocumentationView } from './DamageDocumentationView.jsx';
@@ -44,6 +45,7 @@ export const AppShell = () => {
   const [activeMenu, setActiveMenu] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingDecisionCount, setPendingDecisionCount] = useState(0);
 
   // Direct navigation handler for all completed modules
   const handleDashboardNavigate = (menu) => {
@@ -93,6 +95,34 @@ export const AppShell = () => {
     window.addEventListener('app-branding-updated', handleBrandingUpdate);
     return () => window.removeEventListener('app-branding-updated', handleBrandingUpdate);
   }, [token]);
+
+  // Fetch pending SAW recommendations count for Pimpinan/Admin decision badge
+  useEffect(() => {
+    if (!token || !['pimpinan', 'admin'].includes(user?.role)) {
+      setPendingDecisionCount(0);
+      return;
+    }
+
+    const fetchPendingDecisions = async () => {
+      try {
+        const res = await fetch('/api/v1/recommendations?decision_status=pending', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const items = Array.isArray(json.data) ? json.data : [];
+          setPendingDecisionCount(items.length);
+        }
+      } catch {
+        // ignore network errors
+      }
+    };
+
+    fetchPendingDecisions();
+    const handleRecUpdated = () => fetchPendingDecisions();
+    window.addEventListener('recommendations-updated', handleRecUpdated);
+    return () => window.removeEventListener('recommendations-updated', handleRecUpdated);
+  }, [token, user?.role, activeMenu]);
 
   // RBAC Navigation Configuration conforming to SOT/PRD.md Section 4 & SOT/UI-GUIDELINE.md Section 4
   const navigationGroups = [
@@ -304,9 +334,31 @@ export const AppShell = () => {
                       }}
                     >
                       <Icon size={16} color={isActive ? '#FFFFFF' : '#94A3B8'} style={{ opacity: isActive ? 1 : 0.85, flexShrink: 0 }} />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
                         {item.label}
                       </span>
+                      {item.id === 'recommendations' && pendingDecisionCount > 0 && ['pimpinan', 'admin'].includes(user?.role) && (
+                        <span
+                          title={`${pendingDecisionCount} rekomendasi menunggu keputusan & persetujuan`}
+                          style={{
+                            minWidth: '20px',
+                            height: '20px',
+                            padding: '0 6px',
+                            borderRadius: '999px',
+                            backgroundColor: isActive ? '#FFFFFF' : '#F59E0B',
+                            color: isActive ? '#1D4ED8' : '#0F172A',
+                            fontSize: '11px',
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            boxShadow: '0 2px 6px rgba(245, 158, 11, 0.45)',
+                          }}
+                        >
+                          {pendingDecisionCount}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -478,6 +530,32 @@ export const AppShell = () => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {/* Pending Decision Notification Pill (Pimpinan) */}
+            {user?.role === 'pimpinan' && pendingDecisionCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveMenu('recommendations')}
+                title="Klik untuk melihat & menyetujui rekomendasi keputusan"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  backgroundColor: 'rgba(245, 158, 11, 0.18)',
+                  color: '#FCD34D',
+                  border: '1px solid rgba(245, 158, 11, 0.45)',
+                  borderRadius: '999px',
+                  padding: '5px 11px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <ClipboardCheck size={14} color="#FBBF24" />
+                <span>{pendingDecisionCount} Perlu Keputusan</span>
+              </button>
+            )}
+
             {/* Notifications Bell */}
             <button
               onClick={() => setActiveMenu('notifications')}

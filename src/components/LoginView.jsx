@@ -8,11 +8,7 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
-  CheckCircle2,
-  X,
   RefreshCw,
-  Mail,
-  Key,
   Monitor,
   BarChart3,
   ShieldCheck,
@@ -36,18 +32,6 @@ export const LoginView = () => {
   });
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const [bgLoadFailed, setBgLoadFailed] = useState(false);
-
-  // Forgot Password / Email Reset state
-  const [showResetModal, setShowResetModal] = useState(false);
-  const [resetStep, setResetStep] = useState(1); // 1: enter email, 2: enter OTP & new password
-  const [resetEmail, setResetEmail] = useState('');
-  const [resetOtp, setResetOtp] = useState('');
-  const [resetNewPass, setResetNewPass] = useState('');
-  const [resetConfirmPass, setResetConfirmPass] = useState('');
-  const [showResetNewPass, setShowResetNewPass] = useState(false);
-  const [resetLoading, setResetLoading] = useState(false);
-  const [resetError, setResetError] = useState(null);
-  const [resetSuccess, setResetSuccess] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -93,105 +77,23 @@ export const LoginView = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!username.trim() || !password) {
-      setAuthError('Nama pengguna dan kata sandi wajib diisi.');
+    const cleanUser = username.trim();
+    if (!cleanUser && !password) {
+      setAuthError('Nama pengguna/email dan kata sandi wajib diisi.');
+      return;
+    }
+    if (!cleanUser) {
+      setAuthError('Nama pengguna atau email wajib diisi.');
+      return;
+    }
+    if (!password) {
+      setAuthError('Kata sandi wajib diisi.');
       return;
     }
 
     setSubmitting(true);
-    await login(username.trim(), password);
+    await login(cleanUser, password);
     setSubmitting(false);
-  };
-
-  const handleOpenResetModal = () => {
-    setResetStep(1);
-    setResetEmail('');
-    setResetOtp('');
-    setResetNewPass('');
-    setResetConfirmPass('');
-    setResetError(null);
-    setResetSuccess(null);
-    setShowResetModal(true);
-  };
-
-  const handleRequestResetCode = async (e) => {
-    e.preventDefault();
-    setResetError(null);
-    setResetSuccess(null);
-
-    const cleanEmail = resetEmail.trim();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setResetError('Masukkan alamat email terdaftar yang valid.');
-      return;
-    }
-
-    setResetLoading(true);
-    try {
-      const res = await fetch('/api/v1/auth/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.error?.message || 'Gagal mengirim kode reset kata sandi.');
-      }
-
-      setResetSuccess(json?.data?.message || 'Kode verifikasi telah dikirim ke email Anda.');
-      setResetStep(2);
-    } catch (err) {
-      setResetError(err.message || 'Terjadi kesalahan saat menghubungi server email.');
-    } finally {
-      setResetLoading(false);
-    }
-  };
-
-  const handleConfirmResetPassword = async (e) => {
-    e.preventDefault();
-    setResetError(null);
-    setResetSuccess(null);
-
-    if (!/^\d{6}$/.test(resetOtp.trim())) {
-      setResetError('Kode verifikasi harus terdiri dari 6 digit angka.');
-      return;
-    }
-    if (!resetNewPass || resetNewPass.length < 6) {
-      setResetError('Kata sandi baru minimal 6 karakter.');
-      return;
-    }
-    if (resetNewPass !== resetConfirmPass) {
-      setResetError('Konfirmasi kata sandi baru tidak cocok.');
-      return;
-    }
-
-    setResetLoading(true);
-    try {
-      const res = await fetch('/api/v1/auth/reset-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: resetEmail.trim(),
-          code: resetOtp.trim(),
-          new_password: resetNewPass,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        const detailMsg = Array.isArray(json?.error?.details) && json.error.details.length > 0
-          ? json.error.details.map((d) => d.message).join('; ')
-          : '';
-        throw new Error(detailMsg || json?.error?.message || 'Gagal mereset kata sandi.');
-      }
-
-      setResetSuccess(json?.data?.message || 'Kata sandi berhasil diperbarui.');
-      setTimeout(() => {
-        setShowResetModal(false);
-      }, 1500);
-    } catch (err) {
-      setResetError(err.message || 'Gagal mereset kata sandi.');
-    } finally {
-      setResetLoading(false);
-    }
   };
 
   return (
@@ -540,26 +442,27 @@ export const LoginView = () => {
 
             {authError && (
               <div
+                role="alert"
                 className="anim-fade-in"
                 style={{
                   backgroundColor: '#FEE2E2',
-                  border: '1px solid #FECACA',
+                  border: '1px solid #FCA5A5',
                   borderRadius: '10px',
-                  padding: '10px 14px',
+                  padding: '11px 14px',
                   marginBottom: '16px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '8px',
+                  gap: '9px',
                 }}
               >
-                <AlertCircle size={16} color="#DC2626" style={{ flexShrink: 0 }} />
-                <span style={{ fontSize: '12.5px', color: '#991B1B', lineHeight: 1.4, fontWeight: 500 }}>
+                <AlertCircle size={17} color="#DC2626" style={{ flexShrink: 0 }} />
+                <span style={{ fontSize: '12.5px', color: '#991B1B', lineHeight: 1.45, fontWeight: 600 }}>
                   {authError}
                 </span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {/* Input Username */}
               <div>
                 <label
@@ -592,7 +495,10 @@ export const LoginView = () => {
                     id="username"
                     type="text"
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      if (authError) setAuthError(null);
+                    }}
                     placeholder="Masukkan username atau email..."
                     autoComplete="username"
                     required
@@ -621,36 +527,20 @@ export const LoginView = () => {
                 </div>
               </div>
 
-              {/* Input Password with Eye Toggle & Forgot Link */}
+              {/* Input Password with Eye Toggle */}
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <label
-                    htmlFor="password"
-                    style={{
-                      display: 'block',
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    Kata Sandi
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleOpenResetModal}
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: 'var(--electric-blue)',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      padding: 0,
-                    }}
-                  >
-                    Lupa kata sandi?
-                  </button>
-                </div>
+                <label
+                  htmlFor="password"
+                  style={{
+                    display: 'block',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Kata Sandi
+                </label>
                 <div style={{ position: 'relative' }}>
                   <div
                     style={{
@@ -669,7 +559,10 @@ export const LoginView = () => {
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (authError) setAuthError(null);
+                    }}
                     placeholder="Masukkan kata sandi..."
                     autoComplete="current-password"
                     required
@@ -745,226 +638,6 @@ export const LoginView = () => {
           </div>
         </div>
       </div>
-
-      {/* ============================================================== */}
-      {/* MODAL: RESET KATA SANDI VIA EMAIL ASLI                         */}
-      {/* ============================================================== */}
-      {showResetModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-        >
-          <div
-            className="anim-fade-in"
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              maxWidth: '430px',
-              width: '100%',
-              padding: '24px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              position: 'relative',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '10px',
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'var(--electric-blue)',
-                  }}
-                >
-                  <Key size={19} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                    Reset Kata Sandi
-                  </h3>
-                  <span style={{ fontSize: '12px', color: '#64748B' }}>
-                    {resetStep === 1 ? 'Kirim kode verifikasi ke email terdaftar' : 'Masukkan kode OTP dan sandi baru'}
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowResetModal(false)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {resetError && (
-              <div
-                style={{
-                  backgroundColor: '#FEE2E2',
-                  border: '1px solid #FECACA',
-                  color: '#991B1B',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  fontSize: '12.5px',
-                  marginBottom: '14px',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '8px',
-                }}
-              >
-                <AlertCircle size={15} color="#DC2626" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <span>{resetError}</span>
-              </div>
-            )}
-
-            {resetSuccess && (
-              <div
-                style={{
-                  backgroundColor: '#DCFCE7',
-                  border: '1px solid #BBF7D0',
-                  color: '#166534',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  fontSize: '12.5px',
-                  marginBottom: '14px',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: '8px',
-                }}
-              >
-                <CheckCircle2 size={15} color="#16A34A" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <span>{resetSuccess}</span>
-              </div>
-            )}
-
-            {resetStep === 1 ? (
-              <form onSubmit={handleRequestResetCode} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '5px' }}>
-                    Alamat Email Akun
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <div style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', display: 'flex' }}>
-                      <Mail size={16} />
-                    </div>
-                    <input
-                      type="email"
-                      value={resetEmail}
-                      onChange={(e) => setResetEmail(e.target.value)}
-                      className="input-field"
-                      placeholder="contoh@gmail.com"
-                      style={{ paddingLeft: '38px' }}
-                      required
-                    />
-                  </div>
-                  <span style={{ display: 'block', fontSize: '11px', color: '#64748B', marginTop: '5px' }}>
-                    Kode verifikasi 6 digit akan dikirim langsung ke kotak masuk email tersebut.
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
-                  <button type="button" onClick={() => setShowResetModal(false)} className="btn-secondary">
-                    Batal
-                  </button>
-                  <button type="submit" disabled={resetLoading} className="btn-primary">
-                    {resetLoading ? 'Mengirim...' : 'Kirim Kode ke Email'}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <form onSubmit={handleConfirmResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                    Kode Verifikasi (6 Digit)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={6}
-                    value={resetOtp}
-                    onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ''))}
-                    className="input-field"
-                    placeholder="Masukkan 6 digit kode dari email..."
-                    style={{ letterSpacing: '3px', fontWeight: 700, textAlign: 'center' }}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                    Kata Sandi Baru
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      type={showResetNewPass ? 'text' : 'password'}
-                      value={resetNewPass}
-                      onChange={(e) => setResetNewPass(e.target.value)}
-                      className="input-field"
-                      placeholder="Minimal 6 karakter..."
-                      style={{ paddingRight: '38px' }}
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowResetNewPass(!showResetNewPass)}
-                      style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }}
-                    >
-                      {showResetNewPass ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                    Konfirmasi Kata Sandi Baru
-                  </label>
-                  <input
-                    type={showResetNewPass ? 'text' : 'password'}
-                    value={resetConfirmPass}
-                    onChange={(e) => setResetConfirmPass(e.target.value)}
-                    className="input-field"
-                    placeholder="Ulangi kata sandi baru..."
-                    required
-                  />
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', gap: '8px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setResetStep(1);
-                      setResetError(null);
-                      setResetSuccess(null);
-                    }}
-                    style={{ fontSize: '12px', color: 'var(--electric-blue)', fontWeight: 600 }}
-                  >
-                    &larr; Ganti / Kirim Ulang Email
-                  </button>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button type="button" onClick={() => setShowResetModal(false)} className="btn-secondary">
-                      Batal
-                    </button>
-                    <button type="submit" disabled={resetLoading} className="btn-primary">
-                      {resetLoading ? 'Menyimpan...' : 'Simpan Sandi Baru'}
-                    </button>
-                  </div>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

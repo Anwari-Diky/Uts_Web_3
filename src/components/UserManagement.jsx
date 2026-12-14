@@ -73,6 +73,8 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
+  const [showResetNewPass, setShowResetNewPass] = useState(false);
+  const [showResetConfirmPass, setShowResetConfirmPass] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [statusTargetUser, setStatusTargetUser] = useState(null);
 
@@ -381,6 +383,8 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
       new_password: '',
       confirm_password: '',
     }));
+    setShowResetNewPass(false);
+    setShowResetConfirmPass(false);
     setShowPasswordModal(true);
   };
 
@@ -1550,28 +1554,78 @@ export const UserManagement = ({ defaultTab = 'all-users' }) => {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                   Kata Sandi Baru
                 </label>
-                <input
-                  type="password"
-                  value={formData.new_password}
-                  onChange={(e) => setFormData({ ...formData, new_password: e.target.value })}
-                  className="input-field"
-                  placeholder="Minimal 6 karakter..."
-                  required
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showResetNewPass ? 'text' : 'password'}
+                    value={formData.new_password}
+                    onChange={(e) => setFormData({ ...formData, new_password: e.target.value })}
+                    className="input-field"
+                    style={{ paddingRight: '40px' }}
+                    placeholder="Minimal 6 karakter..."
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetNewPass((prev) => !prev)}
+                    title={showResetNewPass ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                    aria-label={showResetNewPass ? 'Sembunyikan kata sandi baru' : 'Lihat kata sandi baru'}
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: '#64748B',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '4px',
+                    }}
+                  >
+                    {showResetNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
 
               <div>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                   Konfirmasi Kata Sandi Baru
                 </label>
-                <input
-                  type="password"
-                  value={formData.confirm_password}
-                  onChange={(e) => setFormData({ ...formData, confirm_password: e.target.value })}
-                  className="input-field"
-                  placeholder="Ulangi kata sandi baru..."
-                  required
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showResetConfirmPass ? 'text' : 'password'}
+                    value={formData.confirm_password}
+                    onChange={(e) => setFormData({ ...formData, confirm_password: e.target.value })}
+                    className="input-field"
+                    style={{ paddingRight: '40px' }}
+                    placeholder="Ulangi kata sandi baru..."
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetConfirmPass((prev) => !prev)}
+                    title={showResetConfirmPass ? 'Sembunyikan konfirmasi kata sandi' : 'Lihat konfirmasi kata sandi'}
+                    aria-label={showResetConfirmPass ? 'Sembunyikan konfirmasi kata sandi baru' : 'Lihat konfirmasi kata sandi baru'}
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: '#64748B',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '4px',
+                    }}
+                  >
+                    {showResetConfirmPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' }}>

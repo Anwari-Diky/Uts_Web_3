@@ -106,6 +106,7 @@ export const DamageDocumentationView = () => {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [pageFeedback, setPageFeedback] = useState(null);
 
   // Fetch filter metadata (categories & devices)
   useEffect(() => {
@@ -198,6 +199,16 @@ export const DamageDocumentationView = () => {
       return;
     }
 
+    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+    const lowerName = (uploadFile.name || '').toLowerCase();
+    const hasValidExt = allowedExts.some((ext) => lowerName.endsWith(ext));
+    if (!allowedMimes.includes(uploadFile.type) && !hasValidExt) {
+      setUploadError('Format berkas tidak sesuai. Hanya gambar JPG, PNG, atau WEBP yang diperbolehkan.');
+      setUploadFile(null);
+      return;
+    }
+
     setUploading(true);
     setUploadError(null);
     setUploadSuccess(false);
@@ -224,6 +235,7 @@ export const DamageDocumentationView = () => {
         throw new Error(resJson.error?.message || 'Gagal mengunggah foto dokumentasi');
       }
 
+      const uploadedName = uploadFile.name;
       setUploadSuccess(true);
       setTimeout(() => {
         setShowUploadModal(false);
@@ -231,8 +243,12 @@ export const DamageDocumentationView = () => {
         setUploadCaption('');
         setUploadDeviceId('');
         setUploadSuccess(false);
+        setPageFeedback({
+          type: 'success',
+          message: `Foto "${uploadedName}" berhasil diunggah dan tampil di galeri pratinjau.`,
+        });
         fetchDamageDocs();
-      }, 1000);
+      }, 900);
     } catch (err) {
       setUploadError(err.message);
     } finally {
@@ -337,6 +353,42 @@ export const DamageDocumentationView = () => {
           )}
         </div>
       </div>
+
+      {/* Page Feedback Notification */}
+      {pageFeedback && (
+        <div
+          role="status"
+          className="anim-fade-in"
+          style={{
+            padding: '12px 16px',
+            borderRadius: 'var(--radius-card)',
+            marginBottom: '18px',
+            backgroundColor: '#ECFDF5',
+            border: '1px solid #A7F3D0',
+            borderLeft: '4px solid #10B981',
+            color: '#166534',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            fontSize: '13px',
+            fontWeight: 600,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={17} color="#10B981" style={{ flexShrink: 0 }} />
+            <span>{pageFeedback.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPageFeedback(null)}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#166534', padding: '2px' }}
+            title="Tutup notifikasi"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div
@@ -1367,12 +1419,24 @@ export const DamageDocumentationView = () => {
                 >
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
+                        const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+                        const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+                        const lowerName = (file.name || '').toLowerCase();
+                        const hasValidExt = allowedExts.some((ext) => lowerName.endsWith(ext));
+
+                        if (!allowedMimes.includes(file.type) || !hasValidExt) {
+                          setUploadError(`Format berkas "${file.name}" tidak sesuai. Hanya gambar JPG, PNG, atau WEBP yang diperbolehkan.`);
+                          e.target.value = '';
+                          setUploadFile(null);
+                          return;
+                        }
                         if (file.size > 5 * 1024 * 1024) {
-                          setUploadError('Ukuran berkas melebihi batas 5MB.');
+                          setUploadError('Ukuran berkas melebihi batas maksimal 5 MB.');
+                          e.target.value = '';
                           setUploadFile(null);
                           return;
                         }
